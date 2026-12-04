@@ -1,9 +1,11 @@
 import Image from "next/image";
+import { ApproachReveal } from "@/components/home/approach-reveal";
 import { HeroPhotos } from "@/components/home/hero-photos";
 import { HeroTypingLine } from "@/components/home/hero-typing-line";
 import { MountainMark } from "@/components/home/mountain-mark";
 import { MountainValley } from "@/components/home/mountain-valley";
 import { PersonalFilm } from "@/components/home/personal-film";
+import { ToolsStrip } from "@/components/home/tools-strip";
 import { ProjectCard } from "@/components/work/project-card";
 import { personalSketches } from "@/lib/home";
 import { projects } from "@/lib/projects";
@@ -28,7 +30,7 @@ export default function Home() {
             <HeroTypingLine />
           </h1>
           <p className={styles.heroRole}>{site.role}<br />from the Himalayas<br />to the world</p>
-          <p className={styles.heroDescription}>I start by listening closely to understand what people need and where they get stuck. Then I design the details that make a product easier to use.</p>
+          <p className={styles.heroDescription}>I design dashboards, web apps, and mobile apps for B2B and B2C. User research and data help me make precise design decisions, and design systems keep the experience consistent across screens.</p>
           <div className={styles.heroActions}>
             <a href="#selected-work" className={styles.primaryLink}>Explore my work</a>
             <details className={styles.resumeActions}>
@@ -42,12 +44,8 @@ export default function Home() {
         </div>
         <HeroPhotos />
       </section>
-      <section className={`page-shell ${styles.approach}`} aria-labelledby="approach-title">
-        <h2 className={styles.approachTitle} id="approach-title">
-          Designing across <em>industries</em>
-        </h2>
-        <p>From <span>healthcare</span> to <span>technology</span> and the <span>social sector</span>, every project begins with a person, a conversation, and something worth understanding.</p>
-      </section>
+      <ApproachReveal />
+      <ToolsStrip />
       <MountainValley />
       <section className={styles.work} id="selected-work" aria-labelledby="work-title" tabIndex={-1}>
         <div className={`page-shell ${styles.workInner}`}>

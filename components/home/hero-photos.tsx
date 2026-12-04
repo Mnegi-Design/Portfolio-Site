@@ -10,8 +10,8 @@ const photos = [
     id: "rootsPhoto",
     src: "/images/about/tehri-uttarakhand.webp",
     alt: "A blue house nestled among green hills",
-    caption: "Where I belong",
-    location: "Tehri, Uttarakhand",
+    caption: "Where I belong, yes that's my Home!",
+    location: "Sinjal, Tehri, Uttarakhand",
     memory: "The hills I still call home.",
     sizes: "(max-width: 760px) min(48vw, 287px), min(24vw, 345px)",
   },
@@ -155,8 +155,6 @@ export function HeroPhotos() {
     };
   }
 
-  const moved = Object.values(positions).some(({ x, y }) => x !== 0 || y !== 0);
-
   return (
     <div
       className={styles.photos}
@@ -219,16 +217,7 @@ export function HeroPhotos() {
         </figure>
       </div>
       <p id={instructionsId} className="sr-only">Use arrow keys to move this frame, or Home to put it back.</p>
-      <div className={styles.photoActions}>
-        <p aria-live="polite">{photos.find(photo => photo.id === active)?.memory}</p>
-        {moved && (
-          <button type="button" onClick={() => {
-            setPositions({});
-            setFront(null);
-            stage.current?.querySelector("button")?.focus({ preventScroll: true });
-          }}>Reset frames</button>
-        )}
-      </div>
+      <p className={styles.photoMemory} aria-live="polite">{photos.find(photo => photo.id === active)?.memory}</p>
     </div>
   );
 }

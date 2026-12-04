@@ -9,12 +9,14 @@
   --plum: #813849;
   --forest: #203d32;
   --paper: #f5f4f0;
+  --display-size: min(8rem, 7.8vw, 16cqi);
+  --section-content-gap: clamp(1.75rem, 4vw, 3rem);
   font-family: "Work Sans Variable", Arial, sans-serif;
   overflow: clip;
 }
 .kicker { font-size: .8125rem; font-weight: 550; letter-spacing: .09em; text-transform: uppercase; line-height: 1.6; }
 .hero { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: 2rem 3vw; padding-top: clamp(1.75rem, 4vw, 4rem); }
-.heroCopy { --hero-heading-size: min(8rem, 7.8vw, 16cqi); position: relative; z-index: 1; container-type: inline-size; }
+.heroCopy { --hero-heading-size: var(--display-size); position: relative; z-index: 1; container-type: inline-size; }
 .hero h1 { font-size: var(--hero-heading-size); font-weight: 510; letter-spacing: -.075em; line-height: .98; margin: 0 0 .35em -.045em; }
 .headingLead { position: relative; display: inline-block; }
 .roleArrow { position: absolute; inset-inline-start: calc(100% + .055em); inset-block-start: -.06em; width: .65em; color: var(--ink-muted); pointer-events: none; }
@@ -82,21 +84,51 @@
 .photoFrame:focus-within { z-index: 5; }
 .photoFrame[data-dragging="true"] { z-index: 6; box-shadow: 0 1rem 2.2rem #302c2538; }
 .photoFrame[data-dragging="true"], .heroFilm[data-dragging="true"] .filmHandle { cursor: grabbing; }
-button.photoFrame:focus-visible, .filmHandle:focus-visible, .photoActions button:focus-visible { outline: 2px solid var(--plum); outline-offset: 3px; }
+button.photoFrame:focus-visible, .filmHandle:focus-visible { outline: 2px solid var(--plum); outline-offset: 3px; }
 @media (hover: hover) { .photoFrame[data-dragging="false"]:hover { box-shadow: 0 .75rem 1.7rem #302c2528; } }
-.photoActions { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 .85rem; min-height: 2.75rem; margin-top: .35rem; color: #6d665e; font-size: .8125rem; text-align: center; }
-.photoActions button { min-height: 2.75rem; color: var(--plum); text-decoration: underline; text-underline-offset: .2em; }
-.approach { padding-top: clamp(3.5rem, 7vw, 7rem); display: grid; grid-template-columns: 1.2fr 1fr; align-items: center; gap: clamp(1.75rem, 5vw, 5rem); }
-.approachTitle { max-width: 16ch; font-size: clamp(2.6rem, 4.9vw, 5rem); font-weight: 500; line-height: 1; letter-spacing: -.065em; }
-.approachTitle em { display: block; font-family: Georgia, serif; font-weight: 400; text-wrap: balance; }
-.approach > p:last-child { color: #72736b; font-size: clamp(1.4rem, 2.6vw, 2.3rem); line-height: 1.5; letter-spacing: -.045em; max-width: 43ch; }
-.approach p span { color: var(--forest); }
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .approachTitle { animation: approach-reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+.photoMemory { display: grid; place-items: center; min-height: 2.75rem; margin-top: .35rem; color: #6d665e; font-size: .8125rem; text-align: center; }
+.approach { padding-block-start: clamp(3.5rem, 7vw, 7rem); scroll-margin-block-start: 2rem; }
+.approachStage { display: grid; place-items: center; container-type: inline-size; text-align: center; }
+.approachDescription, .approachLines { color: var(--ink); font-size: min(var(--display-size), 7.1vw, 12svh); font-weight: 510; line-height: 1; letter-spacing: -.07em; }
+.approachDescription { text-wrap: balance; }
+.approachLines { display: none; }
+.approachIndustry { color: var(--forest); }
+
+@supports (animation-timeline: view()) and (animation-range: contain 0% contain 100%) {
+  @media (prefers-reduced-motion: no-preference) and (min-height: 24rem) {
+    .approach {
+      --approach-stage-height: clamp(9rem, 32svh, 20rem);
+      --approach-anchor: calc((100svh - var(--approach-stage-height)) / 2);
+      --approach-entry-distance: min(26svh, var(--approach-stage-height) * .8);
+      --approach-start-inset: calc(var(--approach-anchor) + var(--approach-entry-distance));
+      --approach-travel: clamp(72rem, 270svh, 130rem);
+      min-block-size: calc(var(--approach-stage-height) - var(--approach-entry-distance) + var(--approach-travel));
+      padding-block-start: 0;
+      scroll-margin-block-start: var(--approach-start-inset);
+      view-timeline-name: --approach-scroll;
+      view-timeline-inset: var(--approach-start-inset) var(--approach-anchor);
+    }
+    .approachStage { position: sticky; inset-block-start: var(--approach-anchor); min-block-size: var(--approach-stage-height); }
+    .approachDescription { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .approachWide { display: grid; }
+    .approachLines { place-items: center; pointer-events: none; user-select: none; font-size: min(var(--display-size), 7.45cqi, 13svh); }
+    .approachLine { grid-area: 1 / 1; white-space: nowrap; }
+    .approachLine:not(:last-child), .approachLetter {
+      animation-duration: 1ms;
+      animation-fill-mode: both;
+      animation-timeline: --approach-scroll;
+    }
+    .approachLine:not(:last-child) { animation-name: approach-line-out; animation-timing-function: ease-in-out; animation-range: contain var(--exit-start) contain var(--exit-end); }
+    .approachLetter { animation-name: approach-letter-in; animation-timing-function: ease-out; animation-range: contain var(--letter-start) contain var(--letter-end); }
+    @media (max-width: 760px) {
+      .approach { --approach-travel: clamp(88rem, 300svh, 152rem); }
+      .approachWide { display: none; }
+      .approachCompact { display: grid; font-size: min(var(--display-size), 10cqi, 11svh); }
+    }
   }
 }
-@keyframes approach-reveal { from { opacity: .15; transform: translateY(1.25rem); } to { opacity: 1; transform: translateY(0); } }
+@keyframes approach-letter-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes approach-line-out { from { opacity: 1; } to { opacity: 0; } }
 .valley { height: clamp(20rem, 43vw, 42rem); position: relative; margin-top: 1rem; isolation: isolate; overflow: hidden; view-timeline-name: --mountain-descent; view-timeline-axis: block; }
 .valleyNote { position: absolute; top: 17%; width: 100%; display: flex; flex-direction: column; text-align: center; font-family: Georgia, serif; font-style: italic; color: #6d7668; font-size: clamp(1rem, 1.5vw, 1.35rem); line-height: 1.5; z-index: 1; }
 .valley > svg { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: center bottom; }
@@ -112,7 +144,7 @@ button.photoFrame:focus-visible, .filmHandle:focus-visible, .photoActions button
 @keyframes ridge-near { from { transform: translateY(2rem) scale(1.03); } to { transform: translateY(0) scale(1.18); } }
 .work { --ink-muted: #c4cdb8; background: var(--forest); color: var(--paper); padding-top: clamp(1.5rem, 4vw, 4rem); scroll-margin-top: 1rem; }
 .work:focus { outline: none; }
-.workInner { display: grid; gap: clamp(1.75rem, 4vw, 3rem); padding-bottom: clamp(3rem, 6vw, 6rem); }
+.workInner { display: grid; gap: var(--section-content-gap); padding-bottom: clamp(3rem, 6vw, 6rem); }
 .work .kicker { color: var(--ink-muted); }
 .work h2, .story h2 { font-size: clamp(2.75rem, 5.6vw, 5.5rem); font-weight: 460; line-height: 1.08; letter-spacing: -.065em; margin-top: 1.2rem; }
 .work h2 em, .story h2 em, .signoff em { font-family: Georgia, serif; font-weight: 400; }
@@ -124,7 +156,7 @@ button.photoFrame:focus-visible, .filmHandle:focus-visible, .photoActions button
 .story { padding-top: clamp(4rem, 8vw, 8rem); scroll-margin-top: 2rem; }
 .storyHeading .kicker { color: var(--plum); }
 .story h2 em { color: var(--plum); }
-.storyGrid { display: grid; grid-template-columns: 1fr 1.15fr; gap: clamp(3rem, 9vw, 9rem); margin-top: 4.5rem; align-items: start; }
+.storyGrid { display: grid; grid-template-columns: 1fr 1.15fr; gap: clamp(3rem, 9vw, 9rem); margin-block-start: var(--section-content-gap); align-items: start; }
 .storyPhoto { margin: .4rem 0 0; transform: rotate(-3deg); padding: .65rem .65rem .3rem; background: #fffdf8; border: 1px solid #d8d3c7; box-shadow: 0 .6rem 1.5rem #302c2512; }
 .storyPhoto > div { position: relative; aspect-ratio: 4/4.8; }
 .storyPhoto img { object-fit: cover; }
@@ -180,9 +212,10 @@ button.photoFrame:focus-visible, .filmHandle:focus-visible, .photoActions button
   .storyGrid { gap: 3rem; }
 }
 @media (max-width: 760px) {
+  .home { --display-size: min(6.5rem, 15vw, 15cqi); }
   .hero { grid-template-columns: 1fr; padding-top: 1.5rem; gap: 1.9rem; }
-  .heroCopy { --hero-heading-size: min(6.5rem, 15vw, 15cqi); }
   .heroDescription { max-width: 46ch; }
+  .approachDescription { font-size: min(var(--display-size), 11.9vw, 8svh); }
   .photos {
     --collage-extension: clamp(0rem, (100% - 32rem) / 2, 2.5rem);
     width: min(100%, 32rem + var(--collage-extension));
@@ -194,13 +227,11 @@ button.photoFrame:focus-visible, .filmHandle:focus-visible, .photoActions button
   .portrait { width: 37%; }
   .workPhoto { left: 7%; bottom: 3%; width: 52%; }
   .heroFilm { right: 2.5%; top: 29%; width: 37%; }
-  .approach { grid-template-columns: 1fr; gap: 1rem; }
-  .approach > p:last-child { font-size: 1.5rem; }
   .valley { height: 22rem; margin-top: 0; }
   .valleyNote { top: 13%; font-size: 1rem; }
   .workProjects { grid-template-columns: 1fr; }
   .workBottom { flex-direction: column; gap: .8rem; }
-  .storyGrid { grid-template-columns: 1fr; margin-top: 3rem; }
+  .storyGrid { grid-template-columns: 1fr; }
   .storyPhoto { max-width: 29rem; width: 92%; justify-self: center; }
   .storyCopy { margin-top: 1rem; }
 }
