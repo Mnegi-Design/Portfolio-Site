@@ -1,13 +1,14 @@
 export const site = {
+  brand: "M.Design",
   name: "Manohar Negi",
-  role: "UI/UX designer & visual storyteller",
+  role: "Product Designer",
   location: "Dehradun, India",
   email: "",
   url: process.env.NEXT_PUBLIC_SITE_URL,
   linkedin: "https://www.linkedin.com/in/manoharnegi1764/",
   behance: "https://www.behance.net/Manoharnegi1764",
-  description: "Manohar Negi is a UI/UX designer and visual storyteller based in Dehradun, India, creating thoughtful digital experiences across IT, healthcare, and the social sector.",
-  bio: "I’m Manohar, a UI/UX designer and visual storyteller based in Dehradun, India. My work spans IT, healthcare, and the social sector, turning ideas into useful digital experiences.",
+  description: "M.Design — Manohar Negi’s product design portfolio, shaped by care, storytelling, and roots in Tehri Garhwal. Based in Dehradun, India.",
+  bio: "I’m Manohar, a product designer based in Dehradun, India. My work spans IT, healthcare, and the social sector, turning ideas into useful digital experiences.",
   approach: "I bring research and empathy to the design process, working from understanding a problem through to the details of its execution.",
 } as const;
 
