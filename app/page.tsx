@@ -4,9 +4,14 @@ import { HeroTypingLine } from "@/components/home/hero-typing-line";
 import { MountainMark } from "@/components/home/mountain-mark";
 import { MountainValley } from "@/components/home/mountain-valley";
 import { PersonalFilm } from "@/components/home/personal-film";
+import { ProjectCard } from "@/components/work/project-card";
 import { personalSketches } from "@/lib/home";
+import { projects } from "@/lib/projects";
 import { site } from "@/lib/site";
 import styles from "@/components/home/personal-home.module.css";
+
+const resumeUrl = "/manohar-negi-resume.pdf";
+const selectedProjects = projects.filter(({ slug }) => slug === "120-by-80" || slug === "medicine-search");
 
 export default function Home() {
   return (
@@ -24,7 +29,16 @@ export default function Home() {
           </h1>
           <p className={styles.heroRole}>{site.role}<br />from the Himalayas<br />to the world</p>
           <p className={styles.heroDescription}>I start by listening closely to understand what people need and where they get stuck. Then I design the details that make a product easier to use.</p>
-          <div className={styles.heroActions}><a href="#selected-work" className={styles.primaryLink}>Explore my work</a><a href="#my-story" className={styles.quietLink}>Meet the person behind it</a></div>
+          <div className={styles.heroActions}>
+            <a href="#selected-work" className={styles.primaryLink}>Explore my work</a>
+            <details className={styles.resumeActions}>
+              <summary className={styles.secondaryButton}>Résumé</summary>
+              <div className={styles.resumePanel}>
+                <a href={resumeUrl} target="_blank" rel="noopener">View PDF <span aria-hidden="true">↗</span></a>
+                <a href={resumeUrl} download="Manohar Negi Resume.pdf">Download PDF <span aria-hidden="true">↓</span></a>
+              </div>
+            </details>
+          </div>
         </div>
         <HeroPhotos />
       </section>
@@ -38,8 +52,9 @@ export default function Home() {
       <section className={styles.work} id="selected-work" aria-labelledby="work-title" tabIndex={-1}>
         <div className={`page-shell ${styles.workInner}`}>
           <div><p className={styles.kicker}>Where care takes shape</p><h2 id="work-title">Thoughtful work.<br /><em>Human stories.</em></h2></div>
-          {/* Project selection, case-study content, and card count are deferred. */}
-          <div className={styles.workPending}><MountainMark /><p>A few stories are finding<br />their way here.</p><span>Selected work · Coming together</span></div>
+          <div className={styles.workProjects}>
+            {selectedProjects.map((project) => <ProjectCard key={project.slug} project={project} />)}
+          </div>
         </div>
         <div className={`page-shell ${styles.workBottom}`}><span>Research, empathy, and attention to the little things.</span><a href="#my-story">There’s more to the story</a></div>
       </section>

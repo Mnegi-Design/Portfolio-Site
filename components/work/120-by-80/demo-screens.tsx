@@ -28,7 +28,7 @@ function StatusBar() {
   );
 }
 
-function CallView({ compact, priority }: { compact: boolean; priority: boolean }) {
+export function DemoCall({ compact, priority = false }: { compact: boolean; priority?: boolean }) {
   return (
     <div className={compact ? styles.callCompact : styles.call}>
       <div className={styles.patientVideo}>
@@ -85,7 +85,7 @@ function PatientRecord() {
   );
 }
 
-function DemoKeyboard() {
+export function DemoKeyboard() {
   return (
     <div className={styles.keyboard}>
       {["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"].map((row) => (
@@ -142,7 +142,7 @@ function RegistrationReview() {
   );
 }
 
-function Frame({ children, label, motion }: { children: ReactNode; label?: string; motion?: "reveal" | "interactive" }) {
+export function DemoPhone({ children, label, motion }: { children: ReactNode; label?: string; motion?: "reveal" | "interactive" }) {
   return <div className={`${styles.frame}${motion ? ` ${styles[motion]}` : ""}`} role={label ? "img" : undefined} aria-label={label}><div aria-hidden="true" className={styles.display}><StatusBar />{children}</div></div>;
 }
 
@@ -153,12 +153,12 @@ export function DemoScreen({ screen, decorative = false, priority = false, motio
   motion?: "reveal" | "interactive";
 }) {
   return (
-    <Frame label={decorative ? undefined : descriptions[screen]} motion={motion}>
-      {screen !== "review" && <CallView compact={screen !== "call"} priority={priority} />}
+    <DemoPhone label={decorative ? undefined : descriptions[screen]} motion={motion}>
+      {screen !== "review" && <DemoCall compact={screen !== "call"} priority={priority} />}
       {screen === "call" && <div className={styles.callActions}><span>Patient details</span><span>Prescription</span></div>}
       {screen === "record" && <><PatientRecord /><span className={styles.action}>Prescription</span></>}
       {screen === "search" && <MedicineSearch />}
       {screen === "review" && <RegistrationReview />}
-    </Frame>
+    </DemoPhone>
   );
 }

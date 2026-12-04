@@ -84,6 +84,9 @@ export function ConsultationCaseStudy() {
             ))}
           </ol>
           <p className={styles.aside}>The detail I keep coming back to is the keyboard. It’s the moment when screen space is tightest, and the patient is still there.</p>
+          <Link className={styles.heroLink} href="/work/medicine-search">
+            Explore the Faster Medicine Search case study <span aria-hidden="true">↗</span>
+          </Link>
         </section>
 
         <section className={styles.recovery} aria-labelledby="recovery-title">

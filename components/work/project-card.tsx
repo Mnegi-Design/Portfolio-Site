@@ -1,11 +1,19 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import type { ComponentType, CSSProperties } from "react";
 import type { Project } from "@/lib/projects";
 import { StudyCover } from "./120-by-80/study-cover";
+import { MedicineSearchCover } from "./medicine-search/study-cover";
+
+const covers: Partial<Record<string, ComponentType>> = {
+  "120-by-80": StudyCover,
+  "medicine-search": MedicineSearchCover,
+};
 
 export function ProjectCard({ project }: { project: Project }) {
+  const Cover = covers[project.slug];
+
   return <Link className="project-card group block" href={`/work/${project.slug}`}>
-    {project.slug === "120-by-80" ? <StudyCover /> : (
+    {Cover ? <Cover /> : (
       <div className="project-preview" style={{ "--project-surface": project.colors.surface, "--project-accent": project.colors.accent } as CSSProperties}>
         <span aria-hidden="true" className="relative z-10 max-w-[64%] text-center text-[clamp(2rem,5vw,4.5rem)] font-medium leading-none tracking-[-0.07em] text-ink/80">{project.title}</span>
       </div>

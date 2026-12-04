@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ConsultationCaseStudy } from "@/components/work/120-by-80/case-study";
+import { MedicineSearchCaseStudy } from "@/components/work/medicine-search/case-study";
 import { getProject, projects } from "@/lib/projects";
 
 export function generateStaticParams() { return projects.map((project) => ({ slug: project.slug })); }
@@ -16,6 +17,7 @@ export default async function ProjectPage(props: PageProps<"/work/[slug]">) {
   const project = getProject(slug);
   if (!project) notFound();
   if (project.slug === "120-by-80") return <ConsultationCaseStudy />;
+  if (project.slug === "medicine-search") return <MedicineSearchCaseStudy />;
   const previewStyle = { "--project-surface": project.colors.surface, "--project-accent": project.colors.accent } as CSSProperties;
   return <main>
     <section className="page-shell py-16 md:py-28"><p className="eyebrow mb-7">{[project.client, project.year].filter(Boolean).join(" · ")}</p><h1 className="max-w-5xl text-balance text-[clamp(3.5rem,10vw,9rem)] font-medium leading-[0.88] tracking-[-0.075em]">{project.title}</h1><p className="mt-10 max-w-2xl text-pretty text-xl leading-8 text-ink-muted md:text-3xl md:leading-10">{project.summary}</p></section>
