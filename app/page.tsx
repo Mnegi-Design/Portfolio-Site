@@ -5,6 +5,7 @@ import { HeroTypingLine } from "@/components/home/hero-typing-line";
 import { MountainMark } from "@/components/home/mountain-mark";
 import { MountainValley } from "@/components/home/mountain-valley";
 import { PersonalFilm } from "@/components/home/personal-film";
+import { Recommendations } from "@/components/home/recommendations";
 import { ToolsStrip } from "@/components/home/tools-strip";
 import { ProjectCard } from "@/components/work/project-card";
 import { personalSketches } from "@/lib/home";
@@ -83,6 +84,7 @@ export default function Home() {
         </div>
         <div className={styles.signoff}><MountainMark /><p>Different things I make.<br /><em>The same care I bring.</em></p><span>Manohar Negi</span></div>
       </section>
+      <Recommendations />
     </main>
   );
 }
