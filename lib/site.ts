@@ -6,6 +6,7 @@ export const site = {
   email: "",
   url: process.env.NEXT_PUBLIC_SITE_URL,
   linkedin: "https://www.linkedin.com/in/manoharnegi1764/",
+  linkedinPublicProfile: "https://in.linkedin.com/in/manoharnegi1764/",
   behance: "https://www.behance.net/Manoharnegi1764",
   description: "M.Design — Manohar Negi’s product design portfolio, shaped by care, storytelling, and roots in Tehri Garhwal. Based in Dehradun, India.",
   bio: "I’m Manohar, a product designer based in Dehradun, India. My work spans IT, healthcare, and the social sector, turning ideas into useful digital experiences.",

@@ -1,0 +1,68 @@
+.inner {
+  display: grid;
+  justify-items: center;
+  gap: var(--section-content-gap);
+  border-top: 1px solid var(--line);
+  padding-block: clamp(2.75rem, 6vw, 5rem);
+}
+
+.heading {
+  font-size: clamp(1.625rem, 3.4vw, 3.125rem);
+  font-weight: 500;
+  line-height: 1.07;
+  letter-spacing: -.055em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.heading em { color: var(--plum); font-family: Georgia, serif; font-weight: 400; }
+
+.cards {
+  display: grid;
+  gap: clamp(1rem, 2.5vw, 1.75rem);
+  width: min(100%, 48rem);
+}
+
+.card a {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: white;
+}
+
+.card picture { padding: clamp(.75rem, 3vw, 1.25rem); }
+.card img { display: block; width: 100%; height: auto; }
+.cardAction {
+  display: flex;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .75rem 1rem;
+  border-top: 1px solid var(--line);
+  background: #fffdf8;
+  color: var(--plum);
+  font-size: .875rem;
+}
+.card a:focus-visible { outline-color: var(--plum); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .card a { transition: translate 240ms var(--ease-out), box-shadow 240ms var(--ease-out); }
+  .card a:focus-visible { translate: 0 -.25rem; box-shadow: 0 .6rem 1.5rem #302c2515; }
+
+  @media (hover: hover) {
+    .card a:hover { translate: 0 -.25rem; box-shadow: 0 .6rem 1.5rem #302c2515; }
+  }
+
+  @supports (animation-timeline: view()) and (animation-range: entry 0% cover 28%) {
+    .card:not(:focus-within) {
+      animation: enter linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 28%;
+    }
+  }
+}
+
+@keyframes enter {
+  from { opacity: .45; translate: 0 1.25rem; }
+  to { opacity: 1; translate: 0 0; }
+}
