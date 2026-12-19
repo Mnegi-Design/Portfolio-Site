@@ -62,7 +62,44 @@
 .resumePanel a:hover { background: #8138490c; }
 .photos { width: 100%; max-width: 40rem; justify-self: center; }
 .photoStage { position: relative; aspect-ratio: .9; isolation: isolate; container-type: inline-size; }
-.photoFrame { position: absolute; padding: clamp(.35rem, 1.4cqi, .55rem) clamp(.35rem, 1.4cqi, .55rem) .2rem; background: #fffcf7; border: 1px solid #d8d3c7; box-shadow: 0 .55rem 1.5rem #302c2515; text-align: left; transform: rotate(var(--tilt)); translate: var(--frame-x, 0px) var(--frame-y, 0px); transition: box-shadow 180ms ease; }
+.photoFrame {
+  --peel-size: 0px;
+  --peel-duration: 220ms;
+  --peel-timing: var(--peel-duration) cubic-bezier(.2, .75, .25, 1);
+  position: absolute;
+  text-align: left;
+  transform: rotate(var(--tilt));
+  translate: var(--frame-x, 0px) var(--frame-y, 0px);
+  filter: drop-shadow(0 .4rem .65rem #302c2520);
+  transition: filter var(--peel-timing), scale var(--peel-timing);
+}
+.photoPaper {
+  display: block;
+  margin: 0;
+  padding: clamp(.35rem, 1.4cqi, .55rem) clamp(.35rem, 1.4cqi, .55rem) .2rem;
+  background: #fffcf7;
+  border: 1px solid #d8d3c7;
+  clip-path: polygon(0 0, calc(100% - var(--peel-size)) 0, 100% var(--peel-size), 100% 100%, 0 100%);
+  transition: clip-path var(--peel-timing);
+}
+.photoPeel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--peel-size);
+  height: var(--peel-size);
+  pointer-events: none;
+  filter: drop-shadow(-2px 4px 3px #302c2555);
+  transition: width var(--peel-timing), height var(--peel-timing);
+}
+.photoPeel::before {
+  content: "";
+  display: block;
+  height: 100%;
+  /* The folded corner is the reflection of the triangular cut across its crease. */
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+  background: linear-gradient(225deg, #918271 49%, #d7cabc 53%, #fffdf5 68%, #ede2d1 90%, #d3c4b0);
+}
 .rootsPhoto { --tilt: -4deg; width: 49%; left: 30%; top: 2%; z-index: 3; }
 .portrait { --tilt: -6deg; width: 39%; left: 6%; top: 29%; z-index: 2; }
 .workPhoto { --tilt: 4deg; width: 50%; left: 8%; bottom: 2.5%; z-index: 1; }
@@ -82,10 +119,20 @@
 .photoFrame, .filmHandle { cursor: grab; touch-action: none; user-select: none; }
 .photoFrame[data-front="true"] { z-index: 4; }
 .photoFrame:focus-within { z-index: 5; }
-.photoFrame[data-dragging="true"] { z-index: 6; box-shadow: 0 1rem 2.2rem #302c2538; }
-.photoFrame[data-dragging="true"], .heroFilm[data-dragging="true"] .filmHandle { cursor: grabbing; }
-button.photoFrame:focus-visible, .filmHandle:focus-visible { outline: 2px solid var(--plum); outline-offset: 3px; }
-@media (hover: hover) { .photoFrame[data-dragging="false"]:hover { box-shadow: 0 .75rem 1.7rem #302c2528; } }
+.photoFrame[data-held="true"] {
+  --peel-size: clamp(1.5rem, 9cqi, 3.75rem);
+  --peel-duration: 150ms;
+  z-index: 6;
+  scale: 1.02;
+  filter: drop-shadow(0 .85rem .95rem #302c2540);
+}
+.photoFrame[data-held="true"], .heroFilm[data-held="true"] .filmHandle { cursor: grabbing; }
+button.photoFrame:focus-visible { outline: 2px solid var(--plum); outline-offset: 3px; }
+.filmHandle:focus-visible { outline: 2px solid var(--plum); outline-offset: -2px; }
+@media (hover: hover) { .photoFrame[data-held="false"]:hover { filter: drop-shadow(0 .55rem .8rem #302c2533); } }
+@media (prefers-reduced-motion: reduce) {
+  .photoFrame[data-held] { --peel-duration: 0ms; scale: none; }
+}
 .photoMemory { display: grid; place-items: center; min-height: 2.75rem; margin-top: .35rem; color: #6d665e; font-size: .8125rem; text-align: center; }
 .approach { padding-block-start: clamp(3.5rem, 7vw, 7rem); scroll-margin-block-start: 2rem; }
 .approachStage { display: grid; place-items: center; container-type: inline-size; text-align: center; }
@@ -150,6 +197,7 @@ button.photoFrame:focus-visible, .filmHandle:focus-visible { outline: 2px solid 
 .work h2 em, .story h2 em, .signoff em { font-family: Georgia, serif; font-weight: 400; }
 .work h2 em { color: #d0d7bd; }
 .workProjects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.5rem, 3vw, 2.75rem); }
+@media (min-width: 1100px) { .workProjects { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .workProjects a:focus-visible { outline-color: var(--paper); }
 .workBottom { border-top: 1px solid #c1cdb328; display: flex; justify-content: space-between; gap: 1.5rem; padding-block: 1.5rem; font-size: .8125rem; color: #c4cdbb; }
 .workBottom a { text-decoration: underline; text-underline-offset: 5px; }

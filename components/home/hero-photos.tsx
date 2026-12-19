@@ -67,7 +67,7 @@ function offsetFrame(position: Point, delta: Point, bounds: Bounds, width: numbe
 export function HeroPhotos() {
   const [active, setActive] = useState<PhotoId | null>(null);
   const [front, setFront] = useState<FrameId | null>(null);
-  const [dragging, setDragging] = useState<FrameId | null>(null);
+  const [held, setHeld] = useState<FrameId | null>(null);
   const [positions, setPositions] = useState<Partial<Record<FrameId, Point>>>({});
   const stage = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
@@ -98,6 +98,7 @@ export function HeroPhotos() {
     };
     const captureTarget = event.target.closest("button") ?? card;
     captureTarget.setPointerCapture(event.pointerId);
+    setHeld(frame);
   }
 
   function updateDrag(event: PointerEvent<HTMLDivElement>) {
@@ -109,7 +110,6 @@ export function HeroPhotos() {
       if (Math.hypot(delta.x, delta.y) < 5) return;
 
       current.moved = true;
-      setDragging(current.frame);
       setFront(current.frame);
     }
 
@@ -122,7 +122,7 @@ export function HeroPhotos() {
 
     if (current.moved) skipClick.current = current.frame;
     drag.current = null;
-    setDragging(null);
+    setHeld(null);
   }
 
   function moveWithKeys(frame: FrameId, event: KeyboardEvent<HTMLButtonElement>) {
@@ -148,8 +148,8 @@ export function HeroPhotos() {
     const position = positions[frame] ?? origin;
     return {
       "data-frame": frame,
-      "data-front": (dragging ?? front) === frame,
-      "data-dragging": dragging === frame,
+      "data-front": front === frame,
+      "data-held": held === frame,
       className: `${styles.photoFrame} ${styles[frame]}`,
       style: { "--frame-x": `${position.x}cqi`, "--frame-y": `${position.y}cqi` } as CSSProperties,
     };
@@ -186,35 +186,41 @@ export function HeroPhotos() {
               setActive(active === photo.id ? null : photo.id);
             }}
           >
-            <span className={styles.photoImage}>
-              <Image src={photo.src} alt={photo.alt} fill sizes={photo.sizes} preload={photo.id === "portrait"} draggable={false} />
+            <span className={styles.photoPaper}>
+              <span className={styles.photoImage}>
+                <Image src={photo.src} alt={photo.alt} fill sizes={photo.sizes} preload={photo.id === "portrait"} draggable={false} />
+              </span>
+              <span className={styles.photoCaption}>
+                {photo.caption}
+                {"location" in photo && <span className={styles.photoLocation}>{photo.location}</span>}
+              </span>
             </span>
-            <span className={styles.photoCaption}>
-              {photo.caption}
-              {"location" in photo && <span className={styles.photoLocation}>{photo.location}</span>}
-            </span>
+            <span className={styles.photoPeel} aria-hidden="true" />
           </button>
         ))}
-        <figure {...frameProps("heroFilm")}>
-          <PersonalVideo loop />
-          <figcaption>
-            <button
-              type="button"
-              className={styles.filmHandle}
-              aria-label="Move the video frame"
-              aria-describedby={instructionsId}
-              onKeyDown={(event) => moveWithKeys("heroFilm", event)}
-              onClick={() => setFront("heroFilm")}
-            >
-              <span className={styles.photoCaption}>A little bit of everything about me</span>
-              <svg aria-hidden="true" width="12" height="18" viewBox="0 0 12 18" fill="currentColor">
-                <circle cx="3" cy="3" r="1.3" /><circle cx="9" cy="3" r="1.3" />
-                <circle cx="3" cy="9" r="1.3" /><circle cx="9" cy="9" r="1.3" />
-                <circle cx="3" cy="15" r="1.3" /><circle cx="9" cy="15" r="1.3" />
-              </svg>
-            </button>
-          </figcaption>
-        </figure>
+        <div {...frameProps("heroFilm")}>
+          <figure className={styles.photoPaper}>
+            <PersonalVideo loop />
+            <figcaption>
+              <button
+                type="button"
+                className={styles.filmHandle}
+                aria-label="Move the video frame"
+                aria-describedby={instructionsId}
+                onKeyDown={(event) => moveWithKeys("heroFilm", event)}
+                onClick={() => setFront("heroFilm")}
+              >
+                <span className={styles.photoCaption}>A little bit of everything about me</span>
+                <svg aria-hidden="true" width="12" height="18" viewBox="0 0 12 18" fill="currentColor">
+                  <circle cx="3" cy="3" r="1.3" /><circle cx="9" cy="3" r="1.3" />
+                  <circle cx="3" cy="9" r="1.3" /><circle cx="9" cy="9" r="1.3" />
+                  <circle cx="3" cy="15" r="1.3" /><circle cx="9" cy="15" r="1.3" />
+                </svg>
+              </button>
+            </figcaption>
+          </figure>
+          <span className={styles.photoPeel} aria-hidden="true" />
+        </div>
       </div>
       <p id={instructionsId} className="sr-only">Use arrow keys to move this frame, or Home to put it back.</p>
       <p className={styles.photoMemory} aria-live="polite">{photos.find(photo => photo.id === active)?.memory}</p>
