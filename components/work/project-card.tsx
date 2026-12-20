@@ -3,10 +3,12 @@ import type { ComponentType, CSSProperties } from "react";
 import type { Project } from "@/lib/projects";
 import { StudyCover } from "./120-by-80/study-cover";
 import { MedicineSearchCover } from "./medicine-search/study-cover";
+import { PatientReliefCover } from "./patient-relief/study-cover";
 
 const covers: Partial<Record<string, ComponentType>> = {
   "120-by-80": StudyCover,
   "medicine-search": MedicineSearchCover,
+  "patient-relief": PatientReliefCover,
 };
 
 export function ProjectCard({ project }: { project: Project }) {

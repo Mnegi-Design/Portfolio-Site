@@ -14,7 +14,8 @@ import { site } from "@/lib/site";
 import styles from "@/components/home/personal-home.module.css";
 
 const resumeUrl = "/manohar-negi-resume.pdf";
-const selectedProjects = projects.filter(({ slug }) => slug === "120-by-80" || slug === "medicine-search");
+const selectedProjectSlugs = new Set(["120-by-80", "medicine-search", "patient-relief"]);
+const selectedProjects = projects.filter(({ slug }) => selectedProjectSlugs.has(slug));
 
 export default function Home() {
   return (

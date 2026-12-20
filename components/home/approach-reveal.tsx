@@ -13,14 +13,16 @@ function RevealLines({ lines, className }: { lines: string[]; className: string 
       {lines.map((line, lineIndex) => {
         const start = lineIndex * lineRange;
         const letterRange = lineRange * .68 / line.length;
-        const exitStyle = {
+        const lineStyle = {
+          "--line-start": `${start}%`,
           "--exit-start": `${start + lineRange * .84}%`,
           "--exit-end": `${start + lineRange}%`,
         } as CSSProperties;
         let letterIndex = 0;
 
         return (
-          <span key={line} className={styles.approachLine} style={exitStyle}>
+          <span key={line} className={styles.approachLine} style={lineStyle}>
+            <span className={styles.approachPreview}>{line}</span>
             {line.split(industries).map((part, partIndex) => (
               <span key={partIndex} className={industries.test(part) ? styles.approachIndustry : undefined}>
                 {Array.from(part, (letter) => {

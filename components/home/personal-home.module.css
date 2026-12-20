@@ -159,13 +159,15 @@ button.photoFrame:focus-visible { outline: 2px solid var(--plum); outline-offset
     .approachDescription { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .approachWide { display: grid; }
     .approachLines { place-items: center; pointer-events: none; user-select: none; font-size: min(var(--display-size), 7.45cqi, 13svh); }
-    .approachLine { grid-area: 1 / 1; white-space: nowrap; }
-    .approachLine:not(:last-child), .approachLetter {
+    .approachLine { position: relative; isolation: isolate; grid-area: 1 / 1; white-space: nowrap; }
+    .approachPreview { position: absolute; inset: 0; z-index: -1; color: #c6c4bf; }
+    .approachLine:not(:last-child), .approachLine:not(:first-child) > .approachPreview, .approachLetter {
       animation-duration: 1ms;
       animation-fill-mode: both;
       animation-timeline: --approach-scroll;
     }
     .approachLine:not(:last-child) { animation-name: approach-line-out; animation-timing-function: ease-in-out; animation-range: contain var(--exit-start) contain var(--exit-end); }
+    .approachLine:not(:first-child) > .approachPreview { animation-name: approach-letter-in; animation-timing-function: step-end; animation-range: contain 0% contain var(--line-start); }
     .approachLetter { animation-name: approach-letter-in; animation-timing-function: ease-out; animation-range: contain var(--letter-start) contain var(--letter-end); }
     @media (max-width: 760px) {
       .approach { --approach-travel: clamp(88rem, 300svh, 152rem); }
@@ -176,19 +178,108 @@ button.photoFrame:focus-visible { outline: 2px solid var(--plum); outline-offset
 }
 @keyframes approach-letter-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes approach-line-out { from { opacity: 1; } to { opacity: 0; } }
-.valley { height: clamp(20rem, 43vw, 42rem); position: relative; margin-top: 1rem; isolation: isolate; overflow: hidden; view-timeline-name: --mountain-descent; view-timeline-axis: block; }
-.valleyNote { position: absolute; top: 17%; width: 100%; display: flex; flex-direction: column; text-align: center; font-family: Georgia, serif; font-style: italic; color: #6d7668; font-size: clamp(1rem, 1.5vw, 1.35rem); line-height: 1.5; z-index: 1; }
-.valley > svg { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: center bottom; }
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .farRidge { animation: ridge-far linear both; animation-timeline: --mountain-descent; animation-range: entry 0% exit 100%; }
-    .middleRidge { animation: ridge-middle linear both; animation-timeline: --mountain-descent; animation-range: entry 0% exit 100%; }
-    .nearRidge { animation: ridge-near linear both; animation-timeline: --mountain-descent; animation-range: entry 0% exit 100%; }
+.valley {
+  --valley-height: clamp(22rem, 54vw, 48rem);
+  margin-block-start: 1rem;
+}
+.valleyScene {
+  position: relative;
+  height: var(--valley-height);
+  margin: 0;
+  isolation: isolate;
+  overflow: clip;
+  background: radial-gradient(ellipse at 51% 45%, #f5eddb, transparent 58%), var(--paper);
+}
+.valleyScene::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 18%;
+  background: linear-gradient(transparent, var(--forest));
+  pointer-events: none;
+}
+.valleyNote {
+  position: absolute;
+  inset: 9% 0 auto;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  padding-inline: 1.25rem;
+  text-align: center;
+  font: italic clamp(1.125rem, 2.25vw, 2rem)/1.35 Georgia, serif;
+  color: #4b5d50;
+}
+.valleyScene > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: 51% 46%;
+}
+@supports (animation-timeline: view()) and (animation-range: contain 0% contain 100%) {
+  @media (prefers-reduced-motion: no-preference) and (min-height: 24rem) {
+    .home { --valley-overlap: clamp(7.5rem, 22svh, 11rem); }
+    .valley {
+      --valley-height: 88svh;
+      --valley-travel: clamp(22rem, 90svh, 56rem);
+      /* Align the pinned scene and the timeline end with the bottom of the viewport. */
+      --valley-anchor: calc(100dvh - var(--valley-height));
+      min-height: calc(var(--valley-height) + var(--valley-travel));
+      scroll-margin-block-start: var(--valley-anchor);
+      view-timeline-name: --mountain-descent;
+      view-timeline-inset: var(--valley-anchor) 0px;
+    }
+    .valleyScene {
+      position: sticky;
+      inset-block-start: var(--valley-anchor);
+      z-index: 1;
+      animation-name: valley-lift;
+    }
+    .valleyScene::after { animation-name: valley-foreground-shadow; }
+    .valleyScene, .valleyScene::after {
+      animation-duration: 1ms;
+      animation-timing-function: ease-out;
+      animation-fill-mode: both;
+      animation-timeline: --mountain-descent;
+      animation-range: contain 100% exit 35%;
+    }
+    .valley + .work { margin-block-start: calc(-1 * var(--valley-overlap)); }
+    .valleyScene > svg, .valleyNote {
+      animation: valley-advance 1ms linear both;
+      animation-timeline: --mountain-descent;
+      animation-range: contain 0% contain 100%;
+    }
+    .farRidge { --valley-depth: 65px; --valley-rise: -1%; }
+    .middleRidge { --valley-depth: 205px; --valley-rise: -2%; }
+    .valleyFloor { --valley-depth: 350px; --valley-rise: -3%; }
+    .nearRidge { --valley-depth: 520px; --valley-rise: 2%; }
+    .valleyNote { --valley-rise: -24%; }
+    @media (max-width: 760px) {
+      .valley { --valley-height: 86svh; --valley-travel: clamp(19rem, 72svh, 38rem); }
+      .nearRidge { --valley-depth: 410px; }
+    }
   }
 }
-@keyframes ridge-far { from { transform: translateY(1rem); } to { transform: translateY(-1.5rem); } }
-@keyframes ridge-middle { from { transform: translateY(2rem) scale(1.02); } to { transform: translateY(-1rem) scale(1.07); } }
-@keyframes ridge-near { from { transform: translateY(2rem) scale(1.03); } to { transform: translateY(0) scale(1.18); } }
+@keyframes valley-advance {
+  from { transform: perspective(1200px) translate3d(0, 0, 0); }
+  to { transform: perspective(1200px) translate3d(0, var(--valley-rise), var(--valley-depth, 0px)); }
+}
+@keyframes valley-lift {
+  from {
+    transform: translateY(0);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 88% 100%, 76% 100%, 66% 100%, 55% 100%, 46% 100%, 33% 100%, 21% 100%, 10% 100%, 0 100%);
+  }
+  to {
+    transform: translateY(calc(2.25rem - var(--valley-overlap)));
+    clip-path: polygon(
+      0 0, 100% 0,
+      100% calc(100% - 2rem), 88% calc(100% - 1.75rem), 76% calc(100% - 1.125rem),
+      66% calc(100% - .875rem), 55% calc(100% - 1rem), 46% calc(100% - 1.5rem),
+      33% calc(100% - 1.125rem), 21% calc(100% - 1.25rem), 10% calc(100% - 1.75rem), 0 calc(100% - 2rem)
+    );
+  }
+}
+@keyframes valley-foreground-shadow { to { filter: brightness(.79); } }
 .work { --ink-muted: #c4cdb8; background: var(--forest); color: var(--paper); padding-top: clamp(1.5rem, 4vw, 4rem); scroll-margin-top: 1rem; }
 .work:focus { outline: none; }
 .workInner { display: grid; gap: var(--section-content-gap); padding-bottom: clamp(3rem, 6vw, 6rem); }
@@ -275,8 +366,7 @@ button.photoFrame:focus-visible { outline: 2px solid var(--plum); outline-offset
   .portrait { width: 37%; }
   .workPhoto { left: 7%; bottom: 3%; width: 52%; }
   .heroFilm { right: 2.5%; top: 29%; width: 37%; }
-  .valley { height: 22rem; margin-top: 0; }
-  .valleyNote { top: 13%; font-size: 1rem; }
+  .valley { margin-block-start: 0; }
   .workProjects { grid-template-columns: 1fr; }
   .workBottom { flex-direction: column; gap: .8rem; }
   .storyGrid { grid-template-columns: 1fr; }
