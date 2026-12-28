@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
+import { HueHunt } from "./hue-hunt";
 import styles from "./design-playground.module.css";
 
 // Measure pulls in button widths so the same gesture works on narrow screens.
@@ -192,6 +193,7 @@ export function DesignPlayground() {
   return (
     <section className={`page-shell ${styles.playground}`} id="design-playground" aria-labelledby="playground-title">
       <h2 id="playground-title">Design <em>playground.</em></h2>
+      <HueHunt />
       <div className={styles.experiments}>
         <ElasticButton />
         <LiquidSwitch />
