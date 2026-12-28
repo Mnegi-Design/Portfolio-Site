@@ -3,14 +3,14 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import styles from "./hue-hunt.module.css";
 
-// Each pair gets closer in lightness as the board grows.
+// Keep the rounded lightness clues distinct even on the last board.
 const rounds = [
-  { size: 3, colors: ["#EA6146", "#F6937D"] },
-  { size: 3, colors: ["#299883", "#47BFA8"] },
-  { size: 4, colors: ["#E5A127", "#F2BA51"] },
-  { size: 4, colors: ["#5980D2", "#7193D9"] },
-  { size: 5, colors: ["#CF557D", "#D7668A"] },
-  { size: 5, colors: ["#805CB3", "#8866BA"] },
+  { size: 3, colors: ["#EA6146", "#EF856E"] },
+  { size: 3, colors: ["#299883", "#32B39A"] },
+  { size: 4, colors: ["#E5A127", "#E9AF40"] },
+  { size: 4, colors: ["#5980D2", "#6B8DD7"] },
+  { size: 5, colors: ["#CF557D", "#D36186"] },
+  { size: 5, colors: ["#805CB3", "#8663B7"] },
 ];
 
 function lightness(hex: string) {
@@ -31,6 +31,27 @@ function SwatchFan({ mood }: { mood: "happy" | "curious" | "resting" }) {
   );
 }
 
+function Confetti({ colors }: { colors: string[] }) {
+  return (
+    <div className={styles.confetti} aria-hidden="true">
+      {Array.from({ length: 48 }, (_, index) => {
+        const fromRight = index % 2 === 1;
+        const distance = 6 + (index * 23) % 53;
+        return (
+          <i key={index} style={{
+            backgroundColor: colors[index % colors.length],
+            left: fromRight ? "100%" : "0%",
+            "--travel": `${fromRight ? -distance : distance}cqw`,
+            "--peak": `-${30 + (index * 13) % 42}cqh`,
+            "--spin": `${(fromRight ? -1 : 1) * (360 + index * 9)}deg`,
+            animationDelay: `${(index * 47) % 310}ms`,
+          } as CSSProperties} />
+        );
+      })}
+    </div>
+  );
+}
+
 function Palette({ colors }: { colors: string[] }) {
   const [message, setMessage] = useState("");
 
@@ -45,8 +66,9 @@ function Palette({ colors }: { colors: string[] }) {
 
   return (
     <div className={styles.palette}>
-      {colors.map(color => (
-        <button key={color} type="button" aria-label={`Copy ${color}`} onClick={() => copy(color)}>
+      {colors.map((color, index) => (
+        <button key={color} type="button" aria-label={`Copy ${color}`} onClick={() => copy(color)}
+          style={{ animationDelay: `${index * 55}ms` }}>
           <span style={{ backgroundColor: color }} />
           <code>{color}</code>
         </button>
@@ -134,7 +156,7 @@ export function HueHunt() {
   let feedback = "100 points for a first try.";
   if (misses.length) feedback = `Same shade. Try again for ${points} pts.`;
   if (solved) feedback = `You found it! +${points} pts`;
-  if (complete) feedback = `You scored ${score} out of ${rounds.length * 100}.`;
+  if (complete) feedback = score === rounds.length * 100 ? `Perfect score! ${score} points.` : `You scored ${score} out of ${rounds.length * 100}.`;
 
   return (
     <section className={styles.game} id="hue-hunt" aria-labelledby="hunt-title">
@@ -154,8 +176,8 @@ export function HueHunt() {
       </div>
       <div className={styles.play}>
         <div className={styles.stats}>
-          <span>{complete ? `${palette.length} shades collected` : `Round ${palette.length + 1} / ${rounds.length}`}</span>
-          <span><span aria-hidden="true">★</span> {score} pts</span>
+          <span>{complete ? "Palette unlocked!" : `Round ${palette.length + 1} / ${rounds.length}`}</span>
+          <span className={solved ? styles.award : undefined}><span aria-hidden="true">★</span> {score} pts</span>
         </div>
         {complete ? <Palette colors={palette} /> : (
           <div className={styles.board} ref={board} role="group" aria-label="Color tiles" aria-describedby="hunt-keys"
@@ -173,6 +195,7 @@ export function HueHunt() {
                   onFocus={() => setFocusedTile(index)} onKeyDown={event => navigate(event, index)}
                   onClick={() => pick(index)}>
                   {(wrong || right || showValues) && <span>{wrong ? "×" : right ? "✓" : value}</span>}
+                  {right && <i className={styles.burst} aria-hidden="true" />}
                 </button>
               );
             })}
@@ -183,6 +206,7 @@ export function HueHunt() {
           {!complete && <span className="sr-only">Round {palette.length + 1}. </span>}{feedback}
         </p>
       </div>
+      {complete && <Confetti colors={palette} />}
     </section>
   );
 }
