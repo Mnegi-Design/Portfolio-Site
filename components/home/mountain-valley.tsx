@@ -1,4 +1,9 @@
+import Image from "next/image";
 import styles from "./personal-home.module.css";
+
+const terrainLayers = [styles.valleyBack, styles.valleyMiddle, styles.valleyFront];
+// Trace the ridgelines in the source image's 1672 × 941 coordinate space.
+const normalizeTerrain = "scale(0.000598086 0.001062699)";
 
 export function MountainValley() {
   return (
@@ -8,52 +13,48 @@ export function MountainValley() {
           <span>A little of where I come from.</span>
           <span>A little of how I see.</span>
         </figcaption>
-        <svg className={styles.farRidge} viewBox="0 0 1440 600" preserveAspectRatio="none" aria-hidden="true">
-          <defs>
-            <linearGradient id="valley-far" x2="0" y2="1">
-              <stop stopColor="#aebbb0" />
-              <stop offset=".5" stopColor="#dce0d2" />
-            </linearGradient>
-          </defs>
-          <path d="M0 287 86 270 182 215 216 227 305 166 351 191 390 183 482 246 518 235 621 280 684 302 746 285 802 250 840 260 933 190 967 210 1055 158 1106 178 1180 221 1212 209 1312 267 1440 234V600H0Z" fill="url(#valley-far)" />
-          <path d="m216 227 89-61-24 49 34-10 36-14 39-8 92 63m358 14 93-70-14 45 48-25 88-52-22 43 43-13 104 33" fill="none" stroke="#f5f4f0" strokeWidth="1.5" opacity=".7" />
-        </svg>
-        <svg className={styles.middleRidge} viewBox="0 0 1440 600" preserveAspectRatio="none" aria-hidden="true">
-          <defs>
-            <linearGradient id="valley-middle" x2="0" y2="1">
-              <stop stopColor="#7e9987" />
-              <stop offset=".53" stopColor="#adc0ac" />
-            </linearGradient>
-          </defs>
-          <path d="M0 228c112-12 170 12 228 50 76 50 133 15 223 68 102 60 183 40 270 32 69-7 95-46 191-57 113-13 183-89 273-98 92-9 151 29 255 19V600H0Z" fill="url(#valley-middle)" />
-          <path d="M0 250c107-10 163 15 222 51 75 46 141 18 222 63 89 49 165 43 212 36m173-23c34-18 65-27 106-34 107-18 178-90 256-96 87-6 150 28 249 17" fill="none" stroke="#d2d9c9" strokeWidth="1.4" opacity=".75" />
-        </svg>
-        <svg className={styles.valleyFloor} viewBox="0 0 1440 600" preserveAspectRatio="none" aria-hidden="true">
-          <defs>
-            <linearGradient id="valley-floor" x2="0" y2="1">
-              <stop stopColor="#7c9b84" />
-              <stop offset=".74" stopColor="#305747" />
-              <stop offset="1" stopColor="#203d32" />
-            </linearGradient>
-            <linearGradient id="valley-river" x2="0" y2="1">
-              <stop stopColor="#dce0cf" />
-              <stop offset=".7" stopColor="#a8c0ae" />
-              <stop offset="1" stopColor="#a8c0ae" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          <path d="M0 430c191-18 277-10 431 21 112 23 199-55 299-67 87-11 158 45 248 42 189-6 252-66 462-54V600H0Z" fill="url(#valley-floor)" />
-          <path d="M737 392c-20 6-53 14-57 25-5 12 67 14 76 26 16 22-176 42-184 69-8 27 97 36 134 88h-88c-9-34-106-58-94-86 15-33 201-56 197-70-3-11-57-15-53-27 4-11 39-20 69-25Z" fill="url(#valley-river)" />
-        </svg>
-        <svg className={styles.nearRidge} viewBox="0 0 1440 600" preserveAspectRatio="none" aria-hidden="true">
-          <defs>
-            <linearGradient id="valley-near" x2="0" y2="1">
-              <stop stopColor="#567865" />
-              <stop offset="1" stopColor="#203d32" />
-            </linearGradient>
-          </defs>
-          <path d="M0 287c117 5 158 60 246 83 107 28 109 78 204 114 76 29 114 73 172 116H0Zm1440-17c-112 2-165 65-268 86-109 22-116 81-211 109-66 19-102 80-139 135h618Z" fill="url(#valley-near)" />
-          <path d="M0 315c114 4 149 62 240 82 103 23 110 72 204 109 54 21 88 54 129 94m867-303c-113 5-164 63-263 84-108 23-116 82-202 107-63 18-95 70-124 112M0 351c114 8 141 51 220 74 74 22 115 63 180 90m1040-179c-104 3-146 59-251 79-59 11-107 48-142 66" fill="none" stroke="#a3b8a3" strokeWidth="1.5" opacity=".42" />
-        </svg>
+        <div className={styles.valleyArtwork} aria-hidden="true">
+          <svg width="0" height="0" focusable="false">
+            <defs>
+              <clipPath id="valley-distant-ridge" clipPathUnits="objectBoundingBox">
+                <path transform={normalizeTerrain} d="
+                  M0 458 C46 458 94 458 135 477 C159 470 182 455 213 447 C234 445 252 431 266 432
+                  C287 434 306 458 323 460 C352 456 376 470 403 473 C426 468 448 452 465 439
+                  C480 428 494 426 505 431 C519 427 541 408 552 409 C567 409 582 423 601 427
+                  C628 410 663 392 699 361 C719 345 737 339 750 341 C760 337 775 325 787 325
+                  C801 326 813 338 825 340 C860 334 876 306 903 307 C931 307 950 332 976 344
+                  L1016 363 C1042 345 1068 364 1091 376 C1107 384 1128 388 1147 400
+                  C1180 412 1218 445 1251 436 C1269 430 1284 434 1295 434 C1319 432 1337 411 1351 412
+                  C1372 417 1392 434 1423 441 C1447 431 1465 414 1488 414 C1521 413 1543 445 1622 460
+                  C1640 449 1657 437 1672 431 V941 H0 Z" />
+              </clipPath>
+              <clipPath id="valley-middle-ridge" clipPathUnits="objectBoundingBox">
+                <path transform={normalizeTerrain} d="
+                  M0 465 C84 509 162 515 243 538 C294 552 334 529 377 529 C436 527 464 559 510 572
+                  C563 582 609 614 652 638 C678 644 725 620 770 593 C834 557 888 493 946 430
+                  C980 393 1000 360 1036 359 C1074 358 1094 379 1113 387 C1169 389 1213 430 1261 473
+                  C1309 517 1352 532 1391 529 C1454 524 1493 491 1575 488 C1613 466 1644 446 1672 433 V941 H0 Z" />
+              </clipPath>
+              <clipPath id="valley-near-ridge" clipPathUnits="objectBoundingBox">
+                <path transform={normalizeTerrain} d="
+                  M0 629 C65 649 134 684 216 706 C294 726 381 741 448 767 C517 791 586 828 654 860
+                  C701 882 727 878 779 867 C854 852 929 834 1011 806 C1064 789 1129 768 1180 728
+                  C1224 695 1268 671 1312 656 C1370 635 1419 638 1473 626 C1549 611 1610 589 1672 583 V941 H0 Z" />
+              </clipPath>
+            </defs>
+          </svg>
+          {terrainLayers.map((layer) => (
+            <div className={`${styles.valleyTerrain} ${layer}`} key={layer}>
+              <Image
+                src="/images/home/woven-mountain-valley.webp"
+                alt=""
+                fill
+                sizes="(max-width: 760px) 1500px, 100vw"
+              />
+            </div>
+          ))}
+        </div>
+        <a className={styles.valleySkip} href="#selected-work">Skip to work <span aria-hidden="true">↓</span></a>
       </figure>
     </div>
   );

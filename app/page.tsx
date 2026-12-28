@@ -7,7 +7,8 @@ import { MountainValley } from "@/components/home/mountain-valley";
 import { PersonalFilm } from "@/components/home/personal-film";
 import { Recommendations } from "@/components/home/recommendations";
 import { ToolsStrip } from "@/components/home/tools-strip";
-import { ProjectCard } from "@/components/work/project-card";
+import { WorkspaceTabs } from "@/components/home/workspace-tabs";
+import { ProjectCard, ProjectCover } from "@/components/work/project-card";
 import { personalSketches } from "@/lib/home";
 import { projects } from "@/lib/projects";
 import { site } from "@/lib/site";
@@ -48,16 +49,25 @@ export default function Home() {
       </section>
       <ApproachReveal />
       <ToolsStrip />
-      <MountainValley />
-      <section className={styles.work} id="selected-work" aria-labelledby="work-title" tabIndex={-1}>
-        <div className={`page-shell ${styles.workInner}`}>
-          <div><p className={styles.kicker}>Where care takes shape</p><h2 id="work-title">Thoughtful work.<br /><em>Human stories.</em></h2></div>
-          <div className={styles.workProjects}>
-            {selectedProjects.map((project) => <ProjectCard key={project.slug} project={project} />)}
+      <div className={styles.mountainJourney}>
+        <MountainValley />
+        <div className={styles.workAnchor} id="selected-work" tabIndex={-1} aria-labelledby="work-title" />
+        <section className={styles.work} aria-labelledby="work-title">
+          <div className={`page-shell ${styles.workInner}`}>
+            <div><p className={styles.kicker}>Where care takes shape</p><h2 id="work-title">Thoughtful work.<br /><em>Human stories.</em></h2></div>
+            <div className={styles.workProjects}>
+              {selectedProjects.map((project) => <ProjectCard key={project.slug} project={project} />)}
+            </div>
           </div>
-        </div>
-        <div className={`page-shell ${styles.workBottom}`}><span>Research, empathy, and attention to the little things.</span><a href="#my-story">There’s more to the story</a></div>
-      </section>
+          <div className={`page-shell ${styles.workBottom}`}><span>Research, empathy, and attention to the little things.</span><a href="#workspace">Explore my workspace</a></div>
+        </section>
+      </div>
+      <WorkspaceTabs boards={selectedProjects.map((project) => ({
+        slug: project.slug,
+        title: project.title,
+        note: project.outcome,
+        cover: <ProjectCover project={project} />,
+      }))} />
       <section className={`page-shell ${styles.story}`} id="my-story" aria-labelledby="story-title">
         <div className={styles.storyHeading}><p className={styles.kicker}>The person behind the pixels</p><h2 id="story-title">Where I’m from.<br /><em>What stays with me.</em></h2></div>
         <div className={styles.storyGrid}>
