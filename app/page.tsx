@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { ApproachReveal } from "@/components/home/approach-reveal";
+import { DesignPlayground } from "@/components/home/design-playground";
 import { HeroPhotos } from "@/components/home/hero-photos";
 import { HeroTypingLine } from "@/components/home/hero-typing-line";
 import { MountainMark } from "@/components/home/mountain-mark";
@@ -68,6 +69,7 @@ export default function Home() {
         note: project.outcome,
         cover: <ProjectCover project={project} />,
       }))} />
+      <DesignPlayground />
       <section className={`page-shell ${styles.story}`} id="my-story" aria-labelledby="story-title">
         <div className={styles.storyHeading}><p className={styles.kicker}>The person behind the pixels</p><h2 id="story-title">Where I’m from.<br /><em>What stays with me.</em></h2></div>
         <div className={styles.storyGrid}>
