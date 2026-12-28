@@ -42,6 +42,15 @@
 }
 .game .action:focus-visible { outline-color: var(--forest); }
 .action:active { transform: scale(.96); }
+.controls, .best, .timer {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  font-variant-numeric: tabular-nums;
+}
+.controls { gap: 1.3rem; flex-wrap: wrap; }
+.best { font-size: .9rem; font-weight: 560; }
+.best svg { color: #99600a; }
 
 /* The six paper samples pivot together around the same brass fastener. */
 .fan {
@@ -114,24 +123,55 @@
   align-items: center;
   justify-content: space-between;
   gap: .5rem;
-  margin-bottom: .85rem;
+  margin-bottom: .5rem;
   font-weight: 580;
   font-size: .95rem;
   letter-spacing: -.025em;
 }
 .stats span span { color: #b8760a; }
-.board, .palette {
+.timer { min-width: 3.2rem; }
+.timer[data-urgent="true"] { color: var(--plum); }
+.track {
+  margin-bottom: .8rem;
+  height: .24rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: #203d3221;
+}
+.track div { height: 100%; background: var(--forest); transform-origin: left; }
+.track [data-urgent="true"] { background: var(--plum); }
+.track:has([data-phase="complete"]) { visibility: hidden; }
+.board, .palette, .start {
   display: grid;
+  width: 100%;
   aspect-ratio: 1;
   gap: clamp(.35rem, .7vw, .65rem);
 }
+.start {
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  border-radius: 5%;
+  touch-action: manipulation;
+  color: white;
+  font-size: clamp(1rem, 2vw, 1.5rem);
+  font-weight: 560;
+  letter-spacing: -.04em;
+}
+.game .start:focus-visible { outline-color: var(--forest); }
+.start span {
+  display: grid;
+  place-content: center;
+  transition: transform 240ms var(--ease-out);
+}
+.start:active span:nth-child(5) { transform: scale(.92); }
 .board { grid-auto-rows: minmax(0, 1fr); }
+.start span, .tile {
+  border-radius: 15%;
+  box-shadow: inset 0 1.5px 1px #ffffff3b, inset 0 -3px 0 #38220d1a, 0 2px 3px #7f572410;
+}
 .tile {
   position: relative;
   display: grid;
   place-items: center;
-  border-radius: 15%;
-  box-shadow: inset 0 1.5px 1px #ffffff3b, inset 0 -3px 0 #38220d1a, 0 2px 3px #7f572410;
   touch-action: manipulation;
   transition: transform 150ms var(--ease-out);
 }
@@ -156,6 +196,14 @@
 }
 .tile[data-correct="true"] span { background: var(--forest); color: white; }
 .tile[data-miss="true"] span { color: var(--plum); }
+.tile[data-revealed="true"]::after {
+  position: absolute;
+  inset: 8%;
+  content: "";
+  border-radius: inherit;
+  border: 3px solid white;
+  box-shadow: 0 0 0 2px var(--forest);
+}
 .feedback, .palette p {
   font-size: .9rem;
   font-weight: 480;
@@ -184,6 +232,12 @@
 .confetti { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
+  .track [data-phase="playing"], .track [data-phase="solved"] {
+    animation-name: countdown;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+  }
+  .track [data-phase="solved"] { animation-play-state: paused; }
   .tile[data-miss="true"] { animation: wobble 330ms ease-in-out; }
   .tile[data-miss="true"] span { animation: stamp 230ms var(--ease-out); }
   .tile[data-correct="true"] {
@@ -225,6 +279,10 @@
   .confetti i:nth-child(3n) { aspect-ratio: 1; border-radius: 50%; }
   .confetti i:nth-child(4n) { animation-duration: 1700ms; }
 }
+@keyframes countdown {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
 @keyframes wobble {
   20%, 60% { transform: translateX(-4%) rotate(-3deg); }
   40% { transform: translateX(4%) rotate(3deg); }
@@ -265,6 +323,7 @@
   100% { transform: translateY(31cqh) rotate(var(--spin)); }
 }
 @media (hover: hover) {
+  .start:hover:not(:active) span:nth-child(5) { transform: scale(1.06); }
   .tile[aria-disabled="false"]:hover, .palette button:hover { transform: translateY(-3px); }
   .action[aria-pressed="false"]:hover { background: #203d3212; }
 }
@@ -284,7 +343,9 @@
   .intro h3 { font-size: clamp(2rem, 10vw, 3rem); }
   .intro p { font-size: .92rem; margin-top: .5rem; max-width: 25ch; }
   .fan { grid-area: 1 / 2; font-size: clamp(.37rem, 1.7vw, .53rem); }
-  .action { font-size: .82rem; padding-inline: 1rem; grid-column: 1 / -1; }
+  .controls { grid-column: 1 / -1; gap: .5rem; justify-content: space-between; width: 100%; }
+  .action { font-size: .82rem; padding-inline: 1rem; }
+  .best { font-size: .83rem; }
   .stats { font-size: .88rem; }
-  .board { gap: .35rem; }
+  .board, .start { gap: .35rem; }
 }
