@@ -14,6 +14,10 @@ const rounds = [
 ];
 
 const roundSeconds = 10;
+const roundMs = roundSeconds * 1000;
+const basePoints = 100;
+const maxSpeedBonus = 50;
+const maxScore = rounds.length * (basePoints + maxSpeedBonus);
 const bestScoreKey = "hue-hunt.best-score";
 const previewColors = [
   rounds[0].colors[0], rounds[2].colors[1], rounds[1].colors[1],
@@ -25,7 +29,7 @@ type Phase = "ready" | "playing" | "solved" | "timeout" | "complete";
 function readBest() {
   try {
     const value = Number(localStorage.getItem(bestScoreKey));
-    return Number.isInteger(value) && value >= 0 && value <= rounds.length * 100 ? value : 0;
+    return Number.isInteger(value) && value >= 0 && value <= maxScore ? value : 0;
   } catch {
     return 0;
   }
@@ -106,7 +110,9 @@ export function HueHunt() {
   const [target, setTarget] = useState(0);
   const [variant, setVariant] = useState(0);
   const [misses, setMisses] = useState<number[]>([]);
-  const [score, setScore] = useState(0);
+  const [hits, setHits] = useState<{ points: number; bonus: number }[]>([]);
+  const speedTotal = hits.reduce((sum, hit) => sum + hit.bonus, 0);
+  const score = hits.reduce((sum, hit) => sum + hit.points, speedTotal);
   const storedBest = useSyncExternalStore(subscribeToBest, readBest, () => 0);
   const [sessionBest, setSessionBest] = useState(0);
   const [newBest, setNewBest] = useState(false);
@@ -123,7 +129,7 @@ export function HueHunt() {
   const solved = phase === "solved";
   const timedOut = phase === "timeout";
   const round = rounds[palette.length];
-  const points = Math.max(20, 100 - misses.length * 20);
+  const points = Math.max(20, basePoints - misses.length * 20);
 
   function startRound(index: number) {
     const size = rounds[index].size;
@@ -131,7 +137,7 @@ export function HueHunt() {
     setVariant(Math.random() < .5 ? 0 : 1);
     setMisses([]);
     setSeconds(roundSeconds);
-    setDeadline(performance.now() + roundSeconds * 1000);
+    setDeadline(performance.now() + roundMs);
     setPhase("playing");
   }
 
@@ -181,7 +187,7 @@ export function HueHunt() {
   function play() {
     moveFocus.current = true;
     setPalette([]);
-    setScore(0);
+    setHits([]);
     setNewBest(false);
     setFocusedTile(0);
     startRound(0);
@@ -190,7 +196,10 @@ export function HueHunt() {
   function pick(index: number, pickedAt: number) {
     if (phase !== "playing" || pickedAt >= deadline || misses.includes(index)) return;
     if (index === target) {
-      setScore(score + points);
+      // Use the click time so even picks in the same countdown second can differ.
+      const remainingMs = Math.min(roundMs, deadline - pickedAt);
+      const bonus = Math.ceil(remainingMs * maxSpeedBonus / roundMs);
+      setHits([...hits, { points, bonus }]);
       setPhase("solved");
     } else {
       setMisses([...misses, index]);
@@ -208,12 +217,15 @@ export function HueHunt() {
     buttons?.[index + offset]?.focus();
   }
 
-  let feedback = "100 points for a first try.";
-  if (phase === "ready") feedback = `${roundSeconds} seconds per round.`;
-  if (misses.length) feedback = `Same shade. Try again for ${points} pts.`;
-  if (solved) feedback = `You found it! +${points} pts`;
+  let feedback = `${basePoints} pts + up to ${maxSpeedBonus} for speed.`;
+  if (phase === "ready") feedback = `${roundSeconds}s per round · Up to +${maxSpeedBonus} for speed`;
+  if (misses.length) feedback = `Try again! ${points} pts + speed bonus.`;
+  if (solved) feedback = `+${points} pts · +${hits.at(-1)?.bonus} for speed!`;
   if (timedOut) feedback = "Time’s up! The ring marks the odd tile.";
-  if (complete) feedback = score === rounds.length * 100 ? `Perfect score! ${score} points.` : `You scored ${score} out of ${rounds.length * 100}.`;
+  if (complete) {
+    const result = score === maxScore ? "Perfect score!" : `${score} / ${maxScore} pts`;
+    feedback = `${result} · ${speedTotal} for speed`;
+  }
 
   return (
     <section className={styles.game} id="hue-hunt" aria-labelledby="hunt-title">
