@@ -15,6 +15,8 @@ const rounds = [
 
 const roundSeconds = 10;
 const roundMs = roundSeconds * 1000;
+const freezeSeconds = 3;
+const unlockStreak = 2;
 const basePoints = 100;
 const maxSpeedBonus = 50;
 const maxScore = rounds.length * (basePoints + maxSpeedBonus);
@@ -25,6 +27,16 @@ const previewColors = [
   rounds[5].colors[0], rounds[3].colors[0], rounds[3].colors[1],
 ];
 type Phase = "ready" | "playing" | "solved" | "timeout" | "complete";
+type Hit = { round: number; points: number; bonus: number; streak: number };
+
+function drawTargets(index: number) {
+  const count = rounds[index].size ** 2;
+  const first = Math.floor(Math.random() * count);
+  if (index !== rounds.length - 1) return [first];
+  // A nonzero offset guarantees two different tiles, even at the edge.
+  const offset = 1 + Math.floor(Math.random() * (count - 1));
+  return [first, (first + offset) % count];
+}
 
 function readBest() {
   try {
@@ -124,14 +136,14 @@ function Palette({ colors }: { colors: string[] }) {
   );
 }
 
-function ShareChallenge({ score, hits }: { score: number; hits: { round: number }[] }) {
+function ShareChallenge({ score, hits }: { score: number; hits: Hit[] }) {
   const [status, setStatus] = useState<"idle" | "pending" | "copied" | "manual">("idle");
   const canShare = typeof navigator.share === "function";
   const copied = status === "copied";
   const swatches = rounds.map(({ swatch }, index) => hits.some(hit => hit.round === index) ? swatch : "⬜");
   const text = [
     `🎨 Hue Hunt · ${score}/${maxScore} pts`,
-    `${swatches.join("")} ${hits.length}/${rounds.length} shades`,
+    `${swatches.join("")} ${hits.length}/${rounds.length} rounds`,
     `Can you ${score === maxScore ? "match" : "beat"} my score?`,
   ].join("\n");
   // Share just this run's target, never the visitor's other query parameters.
@@ -198,10 +210,11 @@ function ShareChallenge({ score, hits }: { score: number; hits: { round: number 
 
 export function HueHunt() {
   const [palette, setPalette] = useState<string[]>([]);
-  const [target, setTarget] = useState(0);
+  const [targets, setTargets] = useState<number[]>([]);
+  const [found, setFound] = useState<number[]>([]);
   const [variant, setVariant] = useState(0);
   const [misses, setMisses] = useState<number[]>([]);
-  const [hits, setHits] = useState<{ round: number; points: number; bonus: number }[]>([]);
+  const [hits, setHits] = useState<Hit[]>([]);
   const speedTotal = hits.reduce((sum, hit) => sum + hit.bonus, 0);
   const score = hits.reduce((sum, hit) => sum + hit.points, speedTotal);
   const storedBest = useSyncExternalStore(subscribeToBest, readBest, () => 0);
@@ -211,9 +224,12 @@ export function HueHunt() {
   const best = Math.max(sessionBest, storedBest);
   const [phase, setPhase] = useState<Phase>("ready");
   const [deadline, setDeadline] = useState(0);
+  // null is unspent, a positive timestamp is active, and 0 is spent.
+  const [freezeUntil, setFreezeUntil] = useState<number | null>(null);
   const [seconds, setSeconds] = useState(roundSeconds);
   const [showValues, setShowValues] = useState(false);
   const [focusedTile, setFocusedTile] = useState(0);
+  const playArea = useRef<HTMLDivElement>(null);
   const board = useRef<HTMLDivElement>(null);
   const replay = useRef<HTMLButtonElement>(null);
   const moveFocus = useRef(false);
@@ -222,27 +238,62 @@ export function HueHunt() {
   const timedOut = phase === "timeout";
   const round = rounds[palette.length];
   const points = Math.max(20, basePoints - misses.length * 20);
+  const twins = !complete && targets.length === 2;
+  const lastHit = hits.at(-1);
+  // A timeout leaves a gap in the hit history.
+  const lastCompletedRound = solved ? palette.length : palette.length - 1;
+  const streak = !timedOut && !misses.length && lastHit?.round === lastCompletedRound ? lastHit.streak : 0;
+  const longest = Math.max(0, ...hits.map(hit => hit.streak));
+  const unlocked = longest >= unlockStreak;
+  const frozen = phase === "playing" && Boolean(freezeUntil);
+  const canFreeze = unlocked && phase === "playing" && freezeUntil === null;
+  const roundLabel = twins ? `Twins · ${found.length}/2` : `Round ${palette.length + 1} / ${rounds.length}`;
+  const resultLabel = newBest ? "New personal best!" : "Palette unlocked!";
+  let freezeLabel = `Freeze ${freezeSeconds}s`;
+  if (phase !== "ready" && !unlocked) freezeLabel = `Freeze · ${streak}/${unlockStreak}`;
+  if (freezeUntil !== null) freezeLabel = frozen ? "Frozen!" : "Freeze used";
 
   function startRound(index: number) {
-    const size = rounds[index].size;
-    setTarget(Math.floor(Math.random() * size * size));
+    setTargets(drawTargets(index));
+    setFound([]);
     setVariant(Math.random() < .5 ? 0 : 1);
     setMisses([]);
+    setFreezeUntil(previous => index === 0 || previous === null ? null : 0);
     setSeconds(roundSeconds);
     setDeadline(performance.now() + roundMs);
     setPhase("playing");
+  }
+
+  function keepBoardVisible() {
+    const area = playArea.current;
+    if (area && area.getBoundingClientRect().bottom > window.innerHeight) {
+      area.scrollIntoView({ block: "center", behavior: "instant" });
+    }
+  }
+
+  function freeze(now: number) {
+    if (!canFreeze || now >= deadline) return;
+    keepBoardVisible();
+    const duration = freezeSeconds * 1000;
+    setFreezeUntil(now + duration);
+    setDeadline(deadline + duration);
+    setSeconds(Math.ceil((deadline - now) / 1000));
+    board.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus({ preventScroll: true });
   }
 
   useEffect(() => {
     if (phase !== "playing") return;
     // Use a deadline so a delayed timer or background tab can't extend a round.
     const timer = window.setInterval(() => {
-      const remaining = Math.max(0, Math.ceil((deadline - performance.now()) / 1000));
+      const now = performance.now();
+      if (freezeUntil && now < freezeUntil) return;
+      if (freezeUntil) setFreezeUntil(0);
+      const remaining = Math.max(0, Math.ceil((deadline - now) / 1000));
       setSeconds(remaining);
       if (remaining === 0) setPhase("timeout");
     }, 100);
     return () => window.clearInterval(timer);
-  }, [deadline, phase]);
+  }, [deadline, phase, freezeUntil]);
 
   useEffect(() => {
     if (!solved && !timedOut) return;
@@ -277,6 +328,7 @@ export function HueHunt() {
   }, [phase, complete]);
 
   function play() {
+    keepBoardVisible();
     moveFocus.current = true;
     setPalette([]);
     setHits([]);
@@ -286,12 +338,14 @@ export function HueHunt() {
   }
 
   function pick(index: number, pickedAt: number) {
-    if (phase !== "playing" || pickedAt >= deadline || misses.includes(index)) return;
-    if (index === target) {
-      // Use the click time so even picks in the same countdown second can differ.
-      const remainingMs = Math.min(roundMs, deadline - pickedAt);
+    if (phase !== "playing" || pickedAt >= deadline || misses.includes(index) || found.includes(index)) return;
+    if (targets.includes(index)) {
+      setFound([...found, index]);
+      if (found.length + 1 < targets.length) return;
+      // A freeze holds the speed bonus at its value when the clock stopped.
+      const remainingMs = Math.min(roundMs, deadline - Math.max(pickedAt, freezeUntil ?? 0));
       const bonus = Math.ceil(remainingMs * maxSpeedBonus / roundMs);
-      setHits([...hits, { round: palette.length, points, bonus }]);
+      setHits([...hits, { round: palette.length, points, bonus, streak: misses.length ? 0 : streak + 1 }]);
       setPhase("solved");
     } else {
       setMisses([...misses, index]);
@@ -299,6 +353,10 @@ export function HueHunt() {
   }
 
   function navigate(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    if (event.key.toLowerCase() === "f" && !event.ctrlKey && !event.metaKey && !event.altKey && !event.repeat) {
+      freeze(event.timeStamp);
+      return;
+    }
     const offsets: Record<string, number> = {
       ArrowLeft: -1, ArrowRight: 1, ArrowUp: -round.size, ArrowDown: round.size,
     };
@@ -311,9 +369,13 @@ export function HueHunt() {
 
   let feedback = `${basePoints} pts + up to ${maxSpeedBonus} for speed.`;
   if (phase === "ready") feedback = `${roundSeconds}s per round · Up to +${maxSpeedBonus} for speed`;
-  if (misses.length) feedback = `Try again! ${points} pts + speed bonus.`;
-  if (solved) feedback = `+${points} pts · +${hits.at(-1)?.bonus} for speed!`;
-  if (timedOut) feedback = "Time’s up! The ring marks the odd tile.";
+  if (streak === 1 && !unlocked) feedback = "One more clean round for Freeze!";
+  if (canFreeze) feedback = "Tap Freeze to pause time once.";
+  if (frozen) feedback = "Time and speed bonus paused.";
+  if (twins) feedback = found.length ? "One down! Find its twin." : "Final round! Find both odd tiles.";
+  if (misses.length) feedback = twins && found.length ? `Find its twin! ${points} pts + speed bonus.` : `Try again! ${points} pts + speed bonus.`;
+  if (solved) feedback = `+${points} pts · +${lastHit?.bonus} for speed!`;
+  if (timedOut) feedback = twins ? "Time’s up! Look for the rings." : "Time’s up! The ring marks the odd tile.";
   if (complete) {
     const result = score === maxScore ? "Perfect score!" : `${score} / ${maxScore} pts`;
     feedback = `${result} · ${speedTotal} for speed`;
@@ -325,7 +387,7 @@ export function HueHunt() {
         <SwatchFan mood={solved || complete ? "happy" : misses.length || timedOut ? "curious" : "resting"} />
         <div>
           <h3 id="hunt-title">{complete ? <>Your <em>palette.</em></> : <>Hue <em>hunt.</em></>}</h3>
-          <p>{complete ? "Tap a shade to copy its hex code." : "Find the one tile that’s a different shade."}</p>
+          <p>{complete ? "Tap a shade to copy its hex code." : twins ? "Find both tiles in the odd shade." : "Find the one tile that’s a different shade."}</p>
           {challenge !== null && (
             <span className={styles.target} role="status">
               <span aria-hidden="true">🏁</span> {challengeLabel(challenge, score, complete)}
@@ -348,9 +410,39 @@ export function HueHunt() {
           </span>
         </div>
       </div>
-      <div className={styles.play}>
+      <div className={styles.play} ref={playArea} data-frozen={frozen}>
+        <div className={styles.perks}>
+          <span className={styles.streak} aria-live="polite">
+            <svg key={streak} width="18" height="22" viewBox="0 0 20 24" fill="none" aria-hidden="true">
+              <path d="M11 1c1 6-7 7-5 13-2-1-2-4-2-4C-2 17 4 23 10 23c8 0 13-10 5-16 1 4-1 5-1 5C16 6 11 1 11 1Z" fill="#dc5023" />
+              <path d="M11 12c0 4-5 4-5 7a4 4 0 0 0 8 0c0-3-3-7-3-7Z" fill="#ffcf4d" />
+            </svg>
+            {complete ? `Best streak · ${longest}` : `${phase === "ready" ? unlockStreak : streak} in a row`}
+          </span>
+          {complete ? (
+            <span className={styles.trail} role="img" aria-label={`${hits.length} of ${rounds.length} rounds solved`}>
+              {palette.map((color, index) => (
+                <i key={color} style={{ backgroundColor: hits.some(hit => hit.round === index) ? color : undefined }} />
+              ))}
+            </span>
+          ) : (
+            <>
+              {phase === "ready" && <span aria-hidden="true">→</span>}
+              <button type="button" className={styles.freeze} disabled={!canFreeze}
+                data-ready={unlocked && freezeUntil === null} aria-live="polite"
+                onClick={event => freeze(event.timeStamp)}
+                title="Solve two rounds in a row without mistakes to pause the clock and speed bonus once.">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true">
+                  <path d="M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3M3 7l18 10M3 11l4-2-1-4m12 14-1-4 4-2M3 17 21 7M3 13l4 2-1 4M18 5l-1 4 4 2" />
+                </svg>
+                {freezeLabel}
+                {frozen && <i aria-hidden="true" style={{ animationDuration: `${freezeSeconds}s` }} />}
+              </button>
+            </>
+          )}
+        </div>
         <div className={styles.stats}>
-          <span>{complete ? newBest ? "New personal best!" : "Palette unlocked!" : `Round ${palette.length + 1} / ${rounds.length}`}</span>
+          <span className={twins ? styles.twins : undefined}>{complete ? resultLabel : roundLabel}</span>
           {!complete && <span className={styles.timer} role="timer" data-urgent={seconds <= 3}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <circle cx="12" cy="13.5" r="8.5" /><path d="M10 2h4m-2 7v5l3 1.5M19 6l1.5-1.5" />
@@ -378,15 +470,16 @@ export function HueHunt() {
           <div className={styles.board} ref={board} role="group" aria-label="Color tiles" aria-describedby="hunt-keys"
             style={{ gridTemplateColumns: `repeat(${round.size}, 1fr)` }}>
             {Array.from({ length: round.size ** 2 }, (_, index) => {
-              const color = round.colors[index === target ? variant : 1 - variant];
+              const isTarget = targets.includes(index);
+              const color = round.colors[isTarget ? variant : 1 - variant];
               const wrong = misses.includes(index);
-              const right = solved && index === target;
-              const revealed = timedOut && index === target;
+              const right = found.includes(index);
+              const revealed = timedOut && isTarget && !right;
               const value = showValues ? `${lightness(color)}%` : "";
               const label = wrong ? "Same shade" : right ? "Correct" : revealed ? "Odd tile" : value;
               return (
                 <button type="button" key={index} className={styles.tile} style={{ backgroundColor: color }}
-                  aria-label={`Tile ${index + 1} ${label}`.trim()} aria-disabled={wrong || solved || timedOut}
+                  aria-label={`Tile ${index + 1} ${label}`.trim()} aria-disabled={wrong || right || solved || timedOut}
                   data-revealed={revealed}
                   tabIndex={focusedTile === index ? 0 : -1} data-correct={right} data-miss={wrong}
                   onFocus={() => setFocusedTile(index)} onKeyDown={event => navigate(event, index)}
@@ -398,7 +491,7 @@ export function HueHunt() {
             })}
           </div>
         )}
-        <p id="hunt-keys" className="sr-only">Use arrow keys to move and Enter to choose. Show lightness to compare percentages.</p>
+        <p id="hunt-keys" className="sr-only">Use arrow keys to move and Enter to choose. Show lightness to compare percentages. Solve two rounds in a row without mistakes to unlock a three-second freeze. Press F to use it once.</p>
         <p id="hunt-feedback" className={styles.feedback} role="status" aria-atomic="true">
           {!complete && <span className="sr-only">Round {palette.length + 1}. </span>}{feedback}
         </p>

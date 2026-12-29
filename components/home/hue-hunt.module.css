@@ -130,6 +130,58 @@
   justify-self: center;
   font-variant-numeric: tabular-nums;
 }
+.perks, .streak, .trail, .freeze {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+}
+.perks {
+  min-height: 2.8rem;
+  margin-bottom: .75rem;
+  justify-content: space-between;
+  font-size: .9rem;
+  letter-spacing: -.025em;
+  font-weight: 580;
+}
+.streak { color: #913d1a; }
+.trail { gap: .24rem; }
+.trail i {
+  width: .88rem;
+  aspect-ratio: 1;
+  border-radius: .27rem;
+  box-shadow: inset 0 0 0 1px #203d3229;
+}
+.freeze {
+  position: relative;
+  overflow: hidden;
+  justify-content: center;
+  min-height: 2.8rem;
+  padding-inline: .9rem;
+  border-radius: 99px;
+  background: #203d320d;
+  color: #4e5c58;
+  touch-action: manipulation;
+  transition: background-color 180ms, transform 150ms var(--ease-out);
+}
+.game .freeze:disabled { cursor: default; }
+.freeze[data-ready="true"] {
+  background: #c2ebff;
+  color: #114b6a;
+  box-shadow: inset 0 0 0 1px #2565843d, inset 0 -3px #21618522;
+}
+.freeze:enabled:active { transform: scale(.95); }
+.twins { color: #673e9f; }
+.play[data-frozen="true"] .freeze { color: #fff; background: #215f80; }
+.play[data-frozen="true"] .timer { color: #14597a; }
+.play[data-frozen="true"] .track div {
+  animation-play-state: paused;
+  background: #2988bb;
+}
+.play[data-frozen="true"] .board {
+  outline: 3px solid #69c4ee;
+  outline-offset: 4px;
+  border-radius: 5%;
+}
 .stats {
   display: flex;
   align-items: center;
@@ -282,6 +334,17 @@
 .confetti { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
+  .freeze i {
+    position: absolute;
+    inset: auto 15% .4rem;
+    height: 3px;
+    border-radius: 1rem;
+    background: #94e0ff;
+    transform-origin: left;
+    animation: countdown linear both;
+  }
+  .streak svg, .freeze[data-ready="true"] svg { animation: stamp 280ms var(--ease-out); }
+  .twins { animation: pop 400ms ease-out; }
   .track [data-phase="playing"], .track [data-phase="solved"] {
     animation-name: countdown;
     animation-timing-function: linear;
@@ -403,5 +466,7 @@
   .action { font-size: .82rem; padding-inline: 1rem; }
   .best { font-size: .83rem; }
   .stats { font-size: .88rem; }
+  .perks { font-size: .82rem; }
+  .freeze { padding-inline: .72rem; }
   .board, .start { gap: .35rem; }
 }
