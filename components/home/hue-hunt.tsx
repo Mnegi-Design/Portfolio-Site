@@ -89,7 +89,7 @@ function SwatchFan({ mood }: { mood: "happy" | "curious" | "resting" }) {
   );
 }
 
-function Confetti({ colors }: { colors: string[] }) {
+export function Confetti({ colors }: { colors: string[] }) {
   return (
     <div className={styles.confetti} aria-hidden="true">
       {Array.from({ length: 48 }, (_, index) => {
@@ -208,7 +208,7 @@ function ShareChallenge({ score, hits }: { score: number; hits: Hit[] }) {
   );
 }
 
-export function HueHunt() {
+export function HueHunt({ active }: { active: boolean }) {
   const [palette, setPalette] = useState<string[]>([]);
   const [targets, setTargets] = useState<number[]>([]);
   const [found, setFound] = useState<number[]>([]);
@@ -224,6 +224,7 @@ export function HueHunt() {
   const best = Math.max(sessionBest, storedBest);
   const [phase, setPhase] = useState<Phase>("ready");
   const [deadline, setDeadline] = useState(0);
+  const [elapsed, setElapsed] = useState(0);
   // null is unspent, a positive timestamp is active, and 0 is spent.
   const [freezeUntil, setFreezeUntil] = useState<number | null>(null);
   const [seconds, setSeconds] = useState(roundSeconds);
@@ -254,6 +255,7 @@ export function HueHunt() {
   if (freezeUntil !== null) freezeLabel = frozen ? "Frozen!" : "Freeze used";
 
   function startRound(index: number) {
+    setElapsed(0);
     setTargets(drawTargets(index));
     setFound([]);
     setVariant(Math.random() < .5 ? 0 : 1);
@@ -283,6 +285,16 @@ export function HueHunt() {
 
   useEffect(() => {
     if (phase !== "playing") return;
+    // Only the mode switch pauses a run. Background tabs still use the real deadline.
+    if (!active) {
+      const pausedAt = performance.now();
+      return () => {
+        const pause = performance.now() - pausedAt;
+        setElapsed(roundMs - Math.max(0, deadline - Math.max(pausedAt, freezeUntil ?? 0)));
+        setDeadline(deadline + pause);
+        if (freezeUntil) setFreezeUntil(freezeUntil + pause);
+      };
+    }
     // Use a deadline so a delayed timer or background tab can't extend a round.
     const timer = window.setInterval(() => {
       const now = performance.now();
@@ -293,10 +305,10 @@ export function HueHunt() {
       if (remaining === 0) setPhase("timeout");
     }, 100);
     return () => window.clearInterval(timer);
-  }, [deadline, phase, freezeUntil]);
+  }, [active, deadline, phase, freezeUntil]);
 
   useEffect(() => {
-    if (!solved && !timedOut) return;
+    if (!active || (!solved && !timedOut)) return;
     const timer = window.setTimeout(() => {
       const next = palette.length + 1;
       setPalette([...palette, round.colors[variant]]);
@@ -318,7 +330,7 @@ export function HueHunt() {
       }
     }, timedOut ? 1600 : 800);
     return () => window.clearTimeout(timer);
-  }, [solved, timedOut, palette, round, variant, score, sessionBest]);
+  }, [active, solved, timedOut, palette, round, variant, score, sessionBest]);
 
   useEffect(() => {
     if (!moveFocus.current) return;
@@ -382,7 +394,7 @@ export function HueHunt() {
   }
 
   return (
-    <section className={styles.game} id="hue-hunt" aria-labelledby="hunt-title">
+    <section className={styles.game} aria-labelledby="hunt-title">
       <div className={styles.intro}>
         <SwatchFan mood={solved || complete ? "happy" : misses.length || timedOut ? "curious" : "resting"} />
         <div>
@@ -453,7 +465,7 @@ export function HueHunt() {
         </div>
         <div className={styles.track} aria-hidden="true">
           <div key={palette.length} data-phase={phase} data-urgent={seconds <= 3}
-            style={{ animationDuration: `${roundSeconds}s`, transform: `scaleX(${seconds / roundSeconds})` }} />
+            style={{ animationDuration: `${roundSeconds}s`, animationDelay: `-${elapsed}ms`, transform: `scaleX(${seconds / roundSeconds})` }} />
         </div>
         {phase === "ready" ? (
           <button type="button" className={styles.start} onClick={play} aria-label="Play Hue Hunt" aria-describedby="hunt-feedback">

@@ -1,8 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
+import { useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
 import { HueHunt } from "./hue-hunt";
+import { GradientShuffle } from "./gradient-shuffle";
 import styles from "./design-playground.module.css";
 
 // Measure pulls in button widths so the same gesture works on narrow screens.
@@ -189,11 +190,45 @@ function MiniInterface() {
   );
 }
 
+function subscribeToMode(update: () => void) {
+  window.addEventListener("hashchange", update);
+  return () => window.removeEventListener("hashchange", update);
+}
+
+function Games() {
+  const shuffle = useSyncExternalStore(subscribeToMode, () => location.hash === "#gradient-shuffle", () => false);
+
+  // Keep a shareable URL without scrolling the controls out from under a finger.
+  function switchMode(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const oldURL = location.href;
+    history.replaceState(null, "", event.currentTarget.href);
+    window.dispatchEvent(new HashChangeEvent("hashchange", { oldURL, newURL: location.href }));
+  }
+
+  return (
+    <div className={styles.games} id="hue-hunt">
+      <span className={styles.anchor} id="gradient-shuffle" aria-hidden="true" />
+      <nav className={styles.modes} aria-label="Game mode" data-shuffle={shuffle}>
+        <a href="#hue-hunt" onClick={switchMode} aria-current={!shuffle ? "location" : undefined}>
+          <i className={styles.tilesIcon} aria-hidden="true" />Hue Hunt
+        </a>
+        <a href="#gradient-shuffle" onClick={switchMode} aria-current={shuffle ? "location" : undefined}>
+          <i className={styles.gradientIcon} aria-hidden="true" />Gradient Shuffle
+        </a>
+      </nav>
+      <div hidden={shuffle}><HueHunt active={!shuffle} /></div>
+      <div hidden={!shuffle}><GradientShuffle active={shuffle} /></div>
+    </div>
+  );
+}
+
 export function DesignPlayground() {
   return (
     <section className={`page-shell ${styles.playground}`} id="design-playground" aria-labelledby="playground-title">
       <h2 id="playground-title">Design <em>playground.</em></h2>
-      <HueHunt />
+      <Games />
       <div className={styles.experiments}>
         <ElasticButton />
         <LiquidSwitch />

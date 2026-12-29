@@ -15,6 +15,62 @@
 .playground :is(button, input):focus-visible { outline: 3px solid currentColor; outline-offset: 5px; }
 .playground button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 
+.games { position: relative; }
+.anchor { position: absolute; top: 0; }
+.games, .anchor { scroll-margin-top: 1rem; }
+.modes {
+  display: grid;
+  grid-template-columns: 42% 58%;
+  position: relative;
+  isolation: isolate;
+  background: #e7e5de;
+  padding: 4px;
+  width: min(100%, 22rem);
+  margin: 0 0 1rem;
+  border-radius: 99px;
+  color: var(--forest);
+}
+.modes::before {
+  content: "";
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc((100% - 8px) * .42);
+  background: var(--forest);
+  border-radius: inherit;
+  transition: left 300ms var(--ease-out), width 300ms var(--ease-out);
+}
+.modes[data-shuffle="true"]::before {
+  left: calc(4px + (100% - 8px) * .42);
+  width: calc((100% - 8px) * .58);
+}
+.modes a {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .55em;
+  min-height: 2.8rem;
+  border-radius: inherit;
+  font-size: clamp(.8rem, 3.6vw, .93rem);
+  font-weight: 560;
+  letter-spacing: -.025em;
+  transition: color 160ms;
+  touch-action: manipulation;
+}
+.modes a[aria-current] { color: #fffaf0; }
+.tilesIcon, .gradientIcon { width: 1.12em; height: 1.12em; }
+.tilesIcon {
+  background: conic-gradient(#ed9268 25%, #67b796 0 50%, #ffca50 0 75%, #ae8ae3 0);
+  clip-path: inset(0 round .22em);
+  mask: linear-gradient(to right, black 45%, transparent 45% 55%, black 55%),
+    linear-gradient(black 45%, transparent 45% 55%, black 55%);
+  mask-composite: intersect;
+}
+.gradientIcon {
+  border-radius: 50%;
+  background: linear-gradient(115deg, #9662dc, #fb7693, #ffda74);
+}
+
 .experiments {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
