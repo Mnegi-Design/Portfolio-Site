@@ -5,12 +5,12 @@ import styles from "./hue-hunt.module.css";
 
 // Keep the rounded lightness clues distinct even on the last board.
 const rounds = [
-  { size: 3, colors: ["#EA6146", "#EF856E"] },
-  { size: 3, colors: ["#299883", "#32B39A"] },
-  { size: 4, colors: ["#E5A127", "#E9AF40"] },
-  { size: 4, colors: ["#5980D2", "#6B8DD7"] },
-  { size: 5, colors: ["#CF557D", "#D36186"] },
-  { size: 5, colors: ["#805CB3", "#8663B7"] },
+  { size: 3, colors: ["#EA6146", "#EF856E"], swatch: "🟧" },
+  { size: 3, colors: ["#299883", "#32B39A"], swatch: "🟩" },
+  { size: 4, colors: ["#E5A127", "#E9AF40"], swatch: "🟨" },
+  { size: 4, colors: ["#5980D2", "#6B8DD7"], swatch: "🟦" },
+  { size: 5, colors: ["#CF557D", "#D36186"], swatch: "🟥" },
+  { size: 5, colors: ["#805CB3", "#8663B7"], swatch: "🟪" },
 ];
 
 const roundSeconds = 10;
@@ -38,6 +38,25 @@ function readBest() {
 function subscribeToBest(update: () => void) {
   window.addEventListener("storage", update);
   return () => window.removeEventListener("storage", update);
+}
+
+function readChallenge() {
+  const value = new URLSearchParams(window.location.search).get("beat");
+  if (!value || !/^\d+$/.test(value) || Number(value) > maxScore) return null;
+  return Number(value);
+}
+
+function subscribeToChallenge(update: () => void) {
+  window.addEventListener("popstate", update);
+  return () => window.removeEventListener("popstate", update);
+}
+
+function challengeLabel(target: number, score: number, complete: boolean) {
+  if (!complete) return `${target === maxScore ? "Match" : "Beat"} ${target} pts`;
+  if (score === target) return `Tied at ${target} pts!`;
+  const gap = Math.abs(score - target);
+  const margin = `${gap} ${gap === 1 ? "pt" : "pts"}`;
+  return score > target ? `Won by ${margin}!` : `${margin} behind`;
 }
 
 function lightness(hex: string) {
@@ -105,15 +124,88 @@ function Palette({ colors }: { colors: string[] }) {
   );
 }
 
+function ShareChallenge({ score, hits }: { score: number; hits: { round: number }[] }) {
+  const [status, setStatus] = useState<"idle" | "pending" | "copied" | "manual">("idle");
+  const canShare = typeof navigator.share === "function";
+  const copied = status === "copied";
+  const swatches = rounds.map(({ swatch }, index) => hits.some(hit => hit.round === index) ? swatch : "⬜");
+  const text = [
+    `🎨 Hue Hunt · ${score}/${maxScore} pts`,
+    `${swatches.join("")} ${hits.length}/${rounds.length} shades`,
+    `Can you ${score === maxScore ? "match" : "beat"} my score?`,
+  ].join("\n");
+  // Share just this run's target, never the visitor's other query parameters.
+  const url = new URL(`?beat=${score}#hue-hunt`, window.location.href).href;
+  const message = `${text}\n${url}`;
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setStatus("idle"), 2600);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
+  async function share(useSheet: boolean) {
+    if (status === "pending") return;
+    setStatus("pending");
+    if (useSheet) {
+      try {
+        await navigator.share({ title: "Hue Hunt", text, url });
+        setStatus("idle");
+        return;
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") {
+          setStatus("idle");
+          return;
+        }
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(message);
+      setStatus("copied");
+    } catch {
+      setStatus("manual");
+    }
+  }
+
+  return (
+    <div className={styles.share}>
+      <button type="button" className={styles.challenge} onClick={() => share(canShare)}
+        aria-disabled={status === "pending"} data-copied={copied}
+        title={canShare ? "Share your score" : "Copy your score and challenge link"}>
+        <svg key={String(copied)} width="20" height="20" viewBox="0 0 24 24" stroke="currentColor"
+          strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none" aria-hidden="true">
+          <path d={copied ? "m4 13 5 5L20 6" : "M21 3 3 10l8 3 3 8 7-18Zm0 0L11 13"} />
+        </svg>
+        <span aria-live="polite">{copied ? "Challenge copied!" : "Challenge friends"}</span>
+      </button>
+      {canShare && (
+        <button type="button" className={styles.copy} onClick={() => share(false)}
+          aria-disabled={status === "pending"} aria-label="Copy score and challenge link" title="Copy score and challenge link">
+          <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.7" fill="none" aria-hidden="true">
+            <rect x="8" y="8" width="13" height="13" rx="3" /><path d="M15 5a2 2 0 0 0-2-2H6a3 3 0 0 0-3 3v7a2 2 0 0 0 2 2" />
+          </svg>
+        </button>
+      )}
+      {status === "manual" && (
+        <label className={styles.manual} role="status">
+          Select and copy your challenge
+          <textarea readOnly rows={5} value={message} onFocus={event => event.currentTarget.select()} />
+        </label>
+      )}
+    </div>
+  );
+}
+
 export function HueHunt() {
   const [palette, setPalette] = useState<string[]>([]);
   const [target, setTarget] = useState(0);
   const [variant, setVariant] = useState(0);
   const [misses, setMisses] = useState<number[]>([]);
-  const [hits, setHits] = useState<{ points: number; bonus: number }[]>([]);
+  const [hits, setHits] = useState<{ round: number; points: number; bonus: number }[]>([]);
   const speedTotal = hits.reduce((sum, hit) => sum + hit.bonus, 0);
   const score = hits.reduce((sum, hit) => sum + hit.points, speedTotal);
   const storedBest = useSyncExternalStore(subscribeToBest, readBest, () => 0);
+  const challenge = useSyncExternalStore(subscribeToChallenge, readChallenge, () => null);
   const [sessionBest, setSessionBest] = useState(0);
   const [newBest, setNewBest] = useState(false);
   const best = Math.max(sessionBest, storedBest);
@@ -199,7 +291,7 @@ export function HueHunt() {
       // Use the click time so even picks in the same countdown second can differ.
       const remainingMs = Math.min(roundMs, deadline - pickedAt);
       const bonus = Math.ceil(remainingMs * maxSpeedBonus / roundMs);
-      setHits([...hits, { points, bonus }]);
+      setHits([...hits, { round: palette.length, points, bonus }]);
       setPhase("solved");
     } else {
       setMisses([...misses, index]);
@@ -234,6 +326,11 @@ export function HueHunt() {
         <div>
           <h3 id="hunt-title">{complete ? <>Your <em>palette.</em></> : <>Hue <em>hunt.</em></>}</h3>
           <p>{complete ? "Tap a shade to copy its hex code." : "Find the one tile that’s a different shade."}</p>
+          {challenge !== null && (
+            <span className={styles.target} role="status">
+              <span aria-hidden="true">🏁</span> {challengeLabel(challenge, score, complete)}
+            </span>
+          )}
         </div>
         <div className={styles.controls}>
           {complete ? (
@@ -272,7 +369,12 @@ export function HueHunt() {
               <span key={color} style={{ backgroundColor: color }}>{index === 4 && "▶ Play"}</span>
             ))}
           </button>
-        ) : complete ? <Palette colors={palette} /> : (
+        ) : complete ? (
+          <div className={styles.results}>
+            <Palette colors={palette} />
+            <ShareChallenge score={score} hits={hits} />
+          </div>
+        ) : (
           <div className={styles.board} ref={board} role="group" aria-label="Color tiles" aria-describedby="hunt-keys"
             style={{ gridTemplateColumns: `repeat(${round.size}, 1fr)` }}>
             {Array.from({ length: round.size ** 2 }, (_, index) => {

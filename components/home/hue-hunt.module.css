@@ -51,6 +51,18 @@
 .controls { gap: 1.3rem; flex-wrap: wrap; }
 .best { font-size: .9rem; font-weight: 560; }
 .best svg { color: #99600a; }
+.target {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  margin-top: .7rem;
+  padding: .35rem .7rem;
+  border-radius: .55rem;
+  background: #ffdf91;
+  font-size: .88rem;
+  font-weight: 590;
+  letter-spacing: -.025em;
+}
 
 /* The six paper samples pivot together around the same brass fastener. */
 .fan {
@@ -141,7 +153,7 @@
 .track div { height: 100%; background: var(--forest); transform-origin: left; }
 .track [data-urgent="true"] { background: var(--plum); }
 .track:has([data-phase="complete"]) { visibility: hidden; }
-.board, .palette, .start {
+.board, .results, .start {
   display: grid;
   width: 100%;
   aspect-ratio: 1;
@@ -211,11 +223,14 @@
   line-height: 1.4;
   margin-top: .85rem;
 }
+.results { grid-template-rows: minmax(10rem, 1fr) auto; }
 .palette {
+  display: grid;
+  gap: inherit;
   position: relative;
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(2, 1fr);
-  padding-bottom: 2rem;
+  padding-bottom: 1.65rem;
 }
 .palette button {
   display: grid;
@@ -229,6 +244,41 @@
 .palette button span { border-radius: .45rem; }
 .palette code { font-size: clamp(.72rem, 1vw, .86rem); padding: .5em 0 .15em; user-select: text; }
 .palette p { position: absolute; inset: auto 0 0; }
+.share { display: flex; gap: .55rem; flex-wrap: wrap; }
+.share button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 3rem;
+  border-radius: 99px;
+  touch-action: manipulation;
+  transition: transform 160ms var(--ease-out), background-color 200ms ease;
+}
+.share button:active { transform: scale(.96); }
+.game .share button:focus-visible { outline-color: var(--plum); }
+.challenge {
+  flex: 1;
+  gap: .5rem;
+  background: var(--plum);
+  color: #fffaf0;
+  font-size: .94rem;
+  font-weight: 560;
+  letter-spacing: -.025em;
+}
+.challenge[data-copied="true"] { background: var(--forest); }
+.copy { width: 3rem; border: 1px solid #81384970; color: var(--plum); }
+.manual { width: 100%; font-size: .9rem; }
+.manual textarea {
+  display: block;
+  width: 100%;
+  margin-top: .4rem;
+  padding: .6rem;
+  border: 1px solid #203d3280;
+  border-radius: .6rem;
+  background: #fffdf6;
+  font-size: 1rem;
+  user-select: text;
+}
 .confetti { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -257,6 +307,11 @@
   .award span { display: inline-block; animation: star 520ms ease-out; }
   .fan[data-mood="happy"] { animation: hop 520ms ease-out; }
   .palette button { animation: reveal 420ms cubic-bezier(.2, 1.25, .4, 1) backwards; }
+  .challenge svg { transition: transform 220ms var(--ease-out); }
+  .challenge[data-copied="true"] svg { animation: stamp 230ms var(--ease-out); }
+  @media (hover: hover) {
+    .challenge[data-copied="false"]:hover svg { transform: translate(2px, -2px) rotate(7deg); }
+  }
 
   /* Confine both showers to the game, even while scrolling or replaying. */
   .confetti {
@@ -326,6 +381,7 @@
   .start:hover:not(:active) span:nth-child(5) { transform: scale(1.06); }
   .tile[aria-disabled="false"]:hover, .palette button:hover { transform: translateY(-3px); }
   .action[aria-pressed="false"]:hover { background: #203d3212; }
+  .copy:hover { background: #81384912; }
 }
 @media (max-width: 760px) {
   .game {
