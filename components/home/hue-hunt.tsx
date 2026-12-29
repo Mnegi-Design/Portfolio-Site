@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent } from "react";
+import { ShareChallenge, subscribeToChallenge } from "./share-challenge";
 import styles from "./hue-hunt.module.css";
 
 // Keep the rounded lightness clues distinct even on the last board.
@@ -56,11 +57,6 @@ function readChallenge() {
   const value = new URLSearchParams(window.location.search).get("beat");
   if (!value || !/^\d+$/.test(value) || Number(value) > maxScore) return null;
   return Number(value);
-}
-
-function subscribeToChallenge(update: () => void) {
-  window.addEventListener("popstate", update);
-  return () => window.removeEventListener("popstate", update);
 }
 
 function challengeLabel(target: number, score: number, complete: boolean) {
@@ -136,76 +132,14 @@ function Palette({ colors }: { colors: string[] }) {
   );
 }
 
-function ShareChallenge({ score, hits }: { score: number; hits: Hit[] }) {
-  const [status, setStatus] = useState<"idle" | "pending" | "copied" | "manual">("idle");
-  const canShare = typeof navigator.share === "function";
-  const copied = status === "copied";
+function HueChallenge({ score, hits }: { score: number; hits: Hit[] }) {
   const swatches = rounds.map(({ swatch }, index) => hits.some(hit => hit.round === index) ? swatch : "⬜");
   const text = [
     `🎨 Hue Hunt · ${score}/${maxScore} pts`,
     `${swatches.join("")} ${hits.length}/${rounds.length} rounds`,
     `Can you ${score === maxScore ? "match" : "beat"} my score?`,
   ].join("\n");
-  // Share just this run's target, never the visitor's other query parameters.
-  const url = new URL(`?beat=${score}#hue-hunt`, window.location.href).href;
-  const message = `${text}\n${url}`;
-
-  useEffect(() => {
-    if (!copied) return;
-    const timer = window.setTimeout(() => setStatus("idle"), 2600);
-    return () => window.clearTimeout(timer);
-  }, [copied]);
-
-  async function share(useSheet: boolean) {
-    if (status === "pending") return;
-    setStatus("pending");
-    if (useSheet) {
-      try {
-        await navigator.share({ title: "Hue Hunt", text, url });
-        setStatus("idle");
-        return;
-      } catch (error) {
-        if (error instanceof Error && error.name === "AbortError") {
-          setStatus("idle");
-          return;
-        }
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(message);
-      setStatus("copied");
-    } catch {
-      setStatus("manual");
-    }
-  }
-
-  return (
-    <div className={styles.share}>
-      <button type="button" className={styles.challenge} onClick={() => share(canShare)}
-        aria-disabled={status === "pending"} data-copied={copied}
-        title={canShare ? "Share your score" : "Copy your score and challenge link"}>
-        <svg key={String(copied)} width="20" height="20" viewBox="0 0 24 24" stroke="currentColor"
-          strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none" aria-hidden="true">
-          <path d={copied ? "m4 13 5 5L20 6" : "M21 3 3 10l8 3 3 8 7-18Zm0 0L11 13"} />
-        </svg>
-        <span aria-live="polite">{copied ? "Challenge copied!" : "Challenge friends"}</span>
-      </button>
-      {canShare && (
-        <button type="button" className={styles.copy} onClick={() => share(false)}
-          aria-disabled={status === "pending"} aria-label="Copy score and challenge link" title="Copy score and challenge link">
-          <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.7" fill="none" aria-hidden="true">
-            <rect x="8" y="8" width="13" height="13" rx="3" /><path d="M15 5a2 2 0 0 0-2-2H6a3 3 0 0 0-3 3v7a2 2 0 0 0 2 2" />
-          </svg>
-        </button>
-      )}
-      {status === "manual" && (
-        <label className={styles.manual} role="status">
-          Select and copy your challenge
-          <textarea readOnly rows={5} value={message} onFocus={event => event.currentTarget.select()} />
-        </label>
-      )}
-    </div>
-  );
+  return <ShareChallenge title="Hue Hunt" text={text} href={`?beat=${score}#hue-hunt`} />;
 }
 
 export function HueHunt({ active }: { active: boolean }) {
@@ -476,7 +410,7 @@ export function HueHunt({ active }: { active: boolean }) {
         ) : complete ? (
           <div className={styles.results}>
             <Palette colors={palette} />
-            <ShareChallenge score={score} hits={hits} />
+            <HueChallenge score={score} hits={hits} />
           </div>
         ) : (
           <div className={styles.board} ref={board} role="group" aria-label="Color tiles" aria-describedby="hunt-keys"

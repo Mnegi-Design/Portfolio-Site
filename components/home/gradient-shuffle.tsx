@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent } from "react";
 import { Confetti } from "./hue-hunt";
+import { ShareChallenge, subscribeToChallenge } from "./share-challenge";
 import game from "./hue-hunt.module.css";
 import styles from "./gradient-shuffle.module.css";
 
@@ -12,11 +13,14 @@ const scenes = [
 ];
 
 const bestKey = "gradient-shuffle.fewest-moves";
+// Each board has two fixed ends and needs one fewer swap than movable shades.
+const minimumMoves = scenes.reduce((total, scene) => total + scene.colors.length - 3, 0);
+type Challenge = { target: number; boards: number[][] };
 
 function readBest() {
   try {
     const value = Number(localStorage.getItem(bestKey));
-    return Number.isSafeInteger(value) && value >= scenes.length ? value : null;
+    return Number.isSafeInteger(value) && value >= minimumMoves ? value : null;
   } catch {
     return null;
   }
@@ -39,6 +43,45 @@ function mix(colors: string[]) {
 
 function moves(count: number) {
   return `${count} ${count === 1 ? "move" : "moves"}`;
+}
+
+// A shared board must be one cycle, just like mix(). Reject duplicate, missing
+// or pre-solved shades so a custom link can't lower the minimum score.
+function validBoard(order: number[], size: number) {
+  if (order.length !== size) return false;
+  const seen = new Set<number>();
+  let position = 1;
+  while (position >= 1 && position <= size && !seen.has(position)) {
+    seen.add(position);
+    position = order[position - 1];
+  }
+  return position === 1 && seen.size === size;
+}
+
+function parseChallenge(search: string): Challenge | null {
+  const params = new URLSearchParams(search);
+  const raw = params.get("moves");
+  const target = Number(raw);
+  if (!raw || !/^\d+$/.test(raw) || !Number.isSafeInteger(target) || target < minimumMoves) return null;
+  const parts = params.get("shuffle")?.split("-");
+  if (!parts || parts.length !== scenes.length) return null;
+  const boards = parts.map(part => Array.from(part, Number));
+  return boards.every((board, i) => validBoard(board, scenes[i].colors.length - 2)) ? { target, boards } : null;
+}
+
+function challengeLabel(target: number, total: number, finished: boolean) {
+  if (!finished) return `${target === minimumMoves ? "Match" : "Beat"} ${moves(target)}`;
+  if (total === target) return `Tied at ${moves(total)}!`;
+  return total < target ? `Won by ${moves(target - total)}!` : `${moves(total - target)} over target`;
+}
+
+function GradientChallenge({ total, boards }: { total: number; boards: number[][] }) {
+  const shuffle = boards.map(board => board.join("")).join("-");
+  const prompt = total === minimumMoves
+    ? "Can you match my perfect run?"
+    : "Can you solve the same gradients in fewer moves?";
+  const text = `🏔️ Gradient Shuffle · ${scenes.length} gradients in ${moves(total)}\n${prompt}`;
+  return <ShareChallenge title="Gradient Shuffle" text={text} href={`?moves=${total}&shuffle=${shuffle}#gradient-shuffle`} />;
 }
 
 function Mountains() {
@@ -179,8 +222,14 @@ function Strips({ colors, order, solved, hint, swap }: {
 }
 
 export function GradientShuffle({ active }: { active: boolean }) {
-  const [round, setRound] = useState(0);
-  const [history, setHistory] = useState([[3, 1, 4, 2]]);
+  const search = useSyncExternalStore(subscribeToChallenge, () => window.location.search, () => "");
+  return <ShuffleRun key={search} active={active} challenge={parseChallenge(search)} />;
+}
+
+function ShuffleRun({ active, challenge }: { active: boolean; challenge: Challenge | null }) {
+  const [previousBoards, setPreviousBoards] = useState<number[][]>([]);
+  const round = previousBoards.length;
+  const [history, setHistory] = useState([challenge?.boards[0] ?? [3, 1, 4, 2]]);
   const [previousMoves, setPreviousMoves] = useState(0);
   const [hint, setHint] = useState<number[] | null>(null);
   const [sessionBest, setSessionBest] = useState<number | null>(null);
@@ -218,9 +267,9 @@ export function GradientShuffle({ active }: { active: boolean }) {
   function nextScene() {
     const next = finished ? 0 : round + 1;
     setPreviousMoves(finished ? 0 : total);
-    setRound(next);
+    setPreviousBoards(finished ? [] : [...previousBoards, history[0]]);
     setRecord(false);
-    setHistory([mix(scenes[next].colors)]);
+    setHistory([challenge?.boards[next] ?? mix(scenes[next].colors)]);
   }
 
   function revealPair() {
@@ -244,18 +293,29 @@ export function GradientShuffle({ active }: { active: boolean }) {
         </div>
         <div>
           <h3 id="shuffle-title">Gradient <em>shuffle.</em></h3>
-          <p id="shuffle-help">Make a smooth gradient in as few swaps as you can.</p>
+          <p id="shuffle-help">{finished ? `All ${scenes.length} gradients in ${moves(total)}.` : "Make a smooth gradient in as few swaps as you can."}</p>
+          {challenge && (
+            <span className={game.target} role="status">
+              <span aria-hidden="true">🏁</span> {challengeLabel(challenge.target, total, finished)}
+            </span>
+          )}
         </div>
-        <div className={game.controls}>
-          <button type="button" className={`${game.action} ${styles.undo}`} disabled={solved || history.length === 1}
-            onClick={() => { setHistory(history.slice(0, -1)); setHint(null); }}>
-            <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" aria-hidden="true">
-              <path d="M7 3 3 7l4 4M3 7h9a5 5 0 0 1 0 10H9" />
-            </svg>
-            Undo
-          </button>
-          <button type="button" className={game.action} disabled={solved} onClick={revealPair}>Show hint</button>
-        </div>
+        {finished ? (
+          <div className={styles.share}>
+            <GradientChallenge total={total} boards={[...previousBoards, history[0]]} />
+          </div>
+        ) : (
+          <div className={game.controls}>
+            <button type="button" className={`${game.action} ${styles.undo}`} disabled={solved || history.length === 1}
+              onClick={() => { setHistory(history.slice(0, -1)); setHint(null); }}>
+              <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" aria-hidden="true">
+                <path d="M7 3 3 7l4 4M3 7h9a5 5 0 0 1 0 10H9" />
+              </svg>
+              Undo
+            </button>
+            <button type="button" className={game.action} disabled={solved} onClick={revealPair}>Show hint</button>
+          </div>
+        )}
       </div>
       <div className={styles.puzzle}>
         <div className={game.stats}>
