@@ -70,8 +70,8 @@
   background: #fffdf6;
   border-radius: 50%;
 }
-.rotor[data-held] { will-change: rotate; }
-.rotor[data-held] i { scale: 1.12; }
+.dial[data-held] .rotor { will-change: rotate; }
+.dial[data-held] .rotor i { scale: 1.12; }
 .rotor[data-reveal="true"] i { background: #008775; }
 .controls {
   position: absolute;
@@ -94,4 +94,109 @@
 @media (prefers-reduced-motion: no-preference) {
   .rotor i, .controls button { transition: scale 140ms var(--ease-out); }
   .rotor[data-reveal="true"] { transition: rotate 410ms 130ms cubic-bezier(.2, 1.36, .36, 1); }
+}
+
+.dial[data-caught] .rotor i,
+.dial[data-aligned="true"]:not([data-held]) .rotor i {
+  background: #008462;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 5px #00846238;
+}
+.dial[data-caught] .rotor i::before,
+.dial[data-aligned="true"]:not([data-held]) .rotor i::before {
+  width: 46%;
+  height: 25%;
+  border: solid white;
+  border-width: 0 0 2px 2px;
+  border-radius: 0;
+  background: none;
+  rotate: -45deg;
+  translate: 0 -12%;
+}
+.dial[data-caught] .rotor i, .dial[data-aligned="true"] .rotor i {
+  rotate: calc(-1 * var(--drag, var(--angle)));
+}
+.lens {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  display: none;
+  left: calc(50% + var(--lens-x));
+  top: calc(50% + var(--lens-y));
+  translate: -50% -50%;
+  width: 104%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fffdf6;
+  color: #f4663f;
+  box-shadow: 0 0 0 3px var(--forest), 0 0 0 5px white, 0 10px 22px #203d3238;
+}
+.dial[data-fine] .lens { display: grid; place-items: center; }
+.lens svg { grid-area: 1 / 1; width: 72%; }
+.lens svg:nth-child(2) path {
+  fill: transparent;
+  stroke: var(--forest);
+  stroke-width: 1.6;
+  stroke-dasharray: 4 2;
+  stroke-linejoin: round;
+}
+.lens b {
+  position: absolute;
+  bottom: -6%;
+  background: var(--forest);
+  color: white;
+  padding: .27em .78em;
+  border-radius: 1rem;
+  font-size: clamp(.72rem, 4.3cqw, .92rem);
+  font-weight: 540;
+}
+.dial[data-caught] .lens b { background: #008462; }
+.dial[data-streak="2"], .dial[data-streak="3"] {
+  box-shadow: 0 0 0 3px #50b794, 0 0 24px #00846250;
+}
+.dial[data-streak="4"], .dial[data-streak="5"] {
+  box-shadow: 0 0 0 4px #f4ac21, 0 0 0 7px #ffdf8b, 0 0 22px #ffb53080;
+}
+.dial[data-streak="5"] { background: #ffe4a3; }
+.ripple, .burst { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .dial[data-fine] .lens { animation: focusLens 140ms var(--ease-out); }
+  .dial[data-caught] .rotor i { animation: catchMark 180ms var(--ease-out); }
+  .burst, .ripple {
+    display: block;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: 50%;
+  }
+  .ripple {
+    border: 3px solid #008462;
+    animation: ripple 490ms ease-out both;
+  }
+  .dial:is([data-streak="4"], [data-streak="5"]) .ripple { border-color: #e99500; }
+  .burst i {
+    position: absolute;
+    width: 3%;
+    height: 50%;
+    left: 48.5%;
+    transform-origin: center bottom;
+  }
+  .burst i::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 10%;
+    border-radius: 50%;
+    background: #f8a81b;
+    animation: pop 560ms ease-out both;
+  }
+  .burst i:nth-child(even)::before { background: #008462; animation-delay: 60ms; }
+  .burst i:nth-child(3n)::before { background: #ee542c; height: 15%; border-radius: 2px; }
+  @keyframes focusLens { from { opacity: 0; scale: .92; } }
+  @keyframes catchMark { 50% { scale: .91; } }
+  @keyframes ripple { from { scale: .93; } to { opacity: 0; scale: 1.22; } }
+  @keyframes pop {
+    from { opacity: 0; }
+    16% { opacity: 1; }
+    to { translate: 0 -350%; opacity: 0; rotate: 90deg; }
+  }
 }

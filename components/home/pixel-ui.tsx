@@ -48,7 +48,7 @@ export function switchMode(event: MouseEvent<HTMLAnchorElement>) {
 export const pixelModes = [
   { id: "pixel-perfect", title: "Spot the odd one", help: "Spot the one shape that’s out of place, tilted or the wrong size." },
   { id: "snap-to-perfect", title: "Snap to Perfect", help: "Drag the orange shape into the gap. Release to see how close you got." },
-  { id: "perfect-rotation", title: "Perfect Rotation", help: "Drag the dial until the orange shape matches the four around it." },
+  { id: "perfect-rotation", title: "Perfect Rotation", help: "Turn the orange shape to match the others. Flick to spin, tap to stop or hold to fine-tune." },
 ] as const;
 export type PixelMode = typeof pixelModes[number]["id"];
 

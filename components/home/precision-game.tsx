@@ -15,6 +15,8 @@ const variants = {
 
 export type BoardProps<Result> = {
   active: boolean;
+  magnetic: boolean;
+  streak: number;
   index: number;
   variant: number;
   result?: Result;
@@ -57,6 +59,16 @@ export function PrecisionGame<Result extends { points: number }>({ active, searc
   const [index, setIndex] = useState(0);
   const [record, setRecord] = useState(false);
   const [sessionBest, setSessionBest] = useState(0);
+  const [magnetic, setMagnetic] = useState(true);
+  const rotation = mode === "perfect-rotation";
+  let streak = 0;
+  let longest = 0;
+  if (rotation) {
+    for (const answer of answers) {
+      streak = answer.points === 200 ? streak + 1 : 0;
+      longest = Math.max(longest, streak);
+    }
+  }
   const stored = useSyncExternalStore(subscribeToBest, () => readBest(bestKey, maxScore), () => 0);
   const score = answers.reduce((total, answer) => total + answer.points, 0);
   const result = answers[index];
@@ -99,9 +111,10 @@ export function PrecisionGame<Result extends { points: number }>({ active, searc
   }, [active, result, complete, index]);
 
   const accuracy = (score / maxScore * 100).toFixed(1);
+  const streakLabel = longest > 1 ? " · " + longest + " perfect in a row" : "";
   const text = [
     "🎯 Pixel Perfect · " + title,
-    score + "/" + maxScore + " pts · " + accuracy + "% accuracy",
+    score + "/" + maxScore + " pts · " + accuracy + "% accuracy" + streakLabel,
     "Can you " + (score === maxScore ? "match" : "beat") + " my score on the same five " + subject + "?",
   ].join("\n");
 
@@ -111,13 +124,18 @@ export function PrecisionGame<Result extends { points: number }>({ active, searc
         target={challenge && (complete ? "Target " + challenge.goal + " pts" : pointsLabel(challenge.goal, score, false, maxScore))}>
         <div className={game.controls}>
           <span className={game.best}>🏆 Best {Math.max(sessionBest, stored)} pts</span>
-          <span className={pixel.streak}>{record ? "New best!" : "200 pts per round"}</span>
+          {rotation && !complete ? (
+            <button type="button" className={styles.magnet} role="switch" aria-checked={magnetic}
+              title="Snap within 3° on slow drags" onClick={() => setMagnetic(!magnetic)}>
+              Magnet <i aria-hidden="true" />
+            </button>
+          ) : <span className={pixel.streak}>{record ? "New best!" : "200 pts per round"}</span>}
         </div>
       </PixelIntro>
       <div className={game.play} ref={play}>
         {complete ? (
           <div className={pixel.summary}>
-            <div className={pixel.card} role="status">
+            <div className={pixel.card + " " + styles.resultCard} role="status">
               <Eye happy={score >= 850} />
               <h4>{challenge ? pointsLabel(challenge.goal, score, true, maxScore) :
                 score === maxScore ? "Pixel perfect!" : score >= 900 ? "Sharp eye!" : finish}</h4>
@@ -129,7 +147,7 @@ export function PrecisionGame<Result extends { points: number }>({ active, searc
                   </span>
                 ))}
               </div>
-              <p>{accuracy}% accuracy</p>
+              <p>{accuracy}% accuracy{streakLabel}</p>
             </div>
             <ShareChallenge title={title} text={text} href={"?" + param + "=" + layout + "&score=" + score + "#" + mode} />
             <button type="button" ref={next} className={game.action} onClick={advance}>Play again ↻</button>
@@ -138,6 +156,9 @@ export function PrecisionGame<Result extends { points: number }>({ active, searc
           <>
             <div className={game.stats}>
               <span>Round {index + 1} / {rounds.length}</span>
+              {streak > 0 && <span className={styles.streak} data-gold={streak >= 4}>
+                <span aria-hidden="true">🔥</span> {streak} <span className="sr-only">perfect rotations</span> in a row
+              </span>}
               <span className={result ? game.award : undefined}><span aria-hidden="true">★</span> {score} pts</span>
             </div>
             <div className={styles.progress} aria-hidden="true">
@@ -145,11 +166,12 @@ export function PrecisionGame<Result extends { points: number }>({ active, searc
             </div>
             <div className={styles.surface}>
               <Board key={index} active={active} index={index} variant={layout.charCodeAt(index) - 65}
-                result={result} submit={submit} />
+                magnetic={magnetic} streak={streak} result={result} submit={submit} />
               {result && (
                 <div className={styles.feedback}>
                   <div role="status">
                     <strong>{result.points === 200 ? "Perfect!" : describe(result)}</strong>
+                    {streak > 1 && <span className="sr-only"> {streak} perfect rotations in a row.</span>}
                     <p>+{result.points} pts · {(result.points / 2).toFixed(1)}%</p>
                   </div>
                   <button type="button" ref={next} className={game.action} onClick={advance}>
