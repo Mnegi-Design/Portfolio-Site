@@ -16,16 +16,16 @@
 .playground button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 
 .games { position: relative; }
-.anchor { position: absolute; top: 0; }
+.anchor { position: absolute; top: 0; left: 0; width: 1px; height: 1px; }
 .games, .anchor { scroll-margin-top: 1rem; }
 .modes {
   display: grid;
-  grid-template-columns: 42% 58%;
+  grid-template-columns: 28% 39% 33%;
   position: relative;
   isolation: isolate;
   background: #e7e5de;
   padding: 4px;
-  width: min(100%, 22rem);
+  width: min(100%, 32rem);
   margin: 0 0 1rem;
   border-radius: 99px;
   color: var(--forest);
@@ -34,14 +34,18 @@
   content: "";
   position: absolute;
   inset: 4px auto 4px 4px;
-  width: calc((100% - 8px) * .42);
+  width: calc((100% - 8px) * .28);
   background: var(--forest);
   border-radius: inherit;
   transition: left 300ms var(--ease-out), width 300ms var(--ease-out);
 }
-.modes[data-shuffle="true"]::before {
-  left: calc(4px + (100% - 8px) * .42);
-  width: calc((100% - 8px) * .58);
+.modes[data-mode="gradient-shuffle"]::before {
+  left: calc(4px + (100% - 8px) * .28);
+  width: calc((100% - 8px) * .39);
+}
+.modes[data-mode="pixel-perfect"]::before {
+  left: calc(4px + (100% - 8px) * .67);
+  width: calc((100% - 8px) * .33);
 }
 .modes a {
   position: relative;
@@ -50,6 +54,8 @@
   align-items: center;
   gap: .55em;
   min-height: 2.8rem;
+  text-align: center;
+  line-height: 1.15;
   border-radius: inherit;
   font-size: clamp(.8rem, 3.6vw, .93rem);
   font-weight: 560;
@@ -58,7 +64,18 @@
   touch-action: manipulation;
 }
 .modes a[aria-current] { color: #fffaf0; }
-.tilesIcon, .gradientIcon { width: 1.12em; height: 1.12em; }
+.tilesIcon, .gradientIcon, .pixelIcon { width: 1.12em; height: 1.12em; flex-shrink: 0; }
+.pixelIcon {
+  border-radius: 50%;
+  background: radial-gradient(circle, #203d32 22%, #fff 24% 38%, #ffbb39 41%);
+}
+@media (max-width: 520px) {
+  .modes a { font-size: clamp(.75rem, 3.35vw, .9rem); padding-inline: .32rem; }
+  .modes i { display: none; }
+}
+@media (max-width: 360px) {
+  .modes a { text-wrap: balance; padding-inline: .85rem; }
+}
 .tilesIcon {
   background: conic-gradient(#ed9268 25%, #67b796 0 50%, #ffca50 0 75%, #ae8ae3 0);
   clip-path: inset(0 round .22em);

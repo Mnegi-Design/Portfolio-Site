@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
 import { HueHunt } from "./hue-hunt";
 import { GradientShuffle } from "./gradient-shuffle";
+import { PixelPerfect } from "./pixel-perfect";
 import styles from "./design-playground.module.css";
 
 // Measure pulls in button widths so the same gesture works on narrow screens.
@@ -195,8 +196,15 @@ function subscribeToMode(update: () => void) {
   return () => window.removeEventListener("hashchange", update);
 }
 
+const modes = [
+  { id: "hue-hunt", label: "Hue Hunt", icon: styles.tilesIcon, Game: HueHunt },
+  { id: "gradient-shuffle", label: "Gradient Shuffle", icon: styles.gradientIcon, Game: GradientShuffle },
+  { id: "pixel-perfect", label: "Pixel Perfect", icon: styles.pixelIcon, Game: PixelPerfect },
+];
+
 function Games() {
-  const shuffle = useSyncExternalStore(subscribeToMode, () => location.hash === "#gradient-shuffle", () => false);
+  const hash = useSyncExternalStore(subscribeToMode, () => location.hash, () => "");
+  const selected = modes.find(mode => hash === "#" + mode.id) ?? modes[0];
 
   // Keep a shareable URL without scrolling the controls out from under a finger.
   function switchMode(event: MouseEvent<HTMLAnchorElement>) {
@@ -208,18 +216,18 @@ function Games() {
   }
 
   return (
-    <div className={styles.games} id="hue-hunt">
-      <span className={styles.anchor} id="gradient-shuffle" aria-hidden="true" />
-      <nav className={styles.modes} aria-label="Game mode" data-shuffle={shuffle}>
-        <a href="#hue-hunt" onClick={switchMode} aria-current={!shuffle ? "location" : undefined}>
-          <i className={styles.tilesIcon} aria-hidden="true" />Hue Hunt
-        </a>
-        <a href="#gradient-shuffle" onClick={switchMode} aria-current={shuffle ? "location" : undefined}>
-          <i className={styles.gradientIcon} aria-hidden="true" />Gradient Shuffle
-        </a>
+    <div className={styles.games}>
+      {modes.map(({ id }) => <span key={id} className={styles.anchor} id={id} aria-hidden="true" />)}
+      <nav className={styles.modes} aria-label="Game mode" data-mode={selected.id}>
+        {modes.map(mode => (
+          <a key={mode.id} href={"#" + mode.id} onClick={switchMode} aria-current={mode === selected ? "location" : undefined}>
+            <i className={mode.icon} aria-hidden="true" />{mode.label}
+          </a>
+        ))}
       </nav>
-      <div hidden={shuffle}><HueHunt active={!shuffle} /></div>
-      <div hidden={!shuffle}><GradientShuffle active={shuffle} /></div>
+      {modes.map(({ id, Game }) => (
+        <div key={id} hidden={id !== selected.id}><Game active={id === selected.id} /></div>
+      ))}
     </div>
   );
 }

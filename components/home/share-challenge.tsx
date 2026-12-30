@@ -8,6 +8,19 @@ export function subscribeToChallenge(update: () => void) {
   return () => window.removeEventListener("popstate", update);
 }
 
+export function subscribeToBest(update: () => void) {
+  window.addEventListener("storage", update);
+  return () => window.removeEventListener("storage", update);
+}
+
+export function pointsLabel(target: number, score: number, complete: boolean, maxScore: number) {
+  if (!complete) return `${target === maxScore ? "Match" : "Beat"} ${target} pts`;
+  if (score === target) return `Tied at ${target} pts!`;
+  const gap = Math.abs(score - target);
+  const margin = `${gap} ${gap === 1 ? "pt" : "pts"}`;
+  return score > target ? `Won by ${margin}!` : `${margin} behind`;
+}
+
 export function ShareChallenge({ title, text, href }: { title: string; text: string; href: string }) {
   const [status, setStatus] = useState<"idle" | "pending" | "copied" | "manual">("idle");
   const canShare = typeof navigator.share === "function";

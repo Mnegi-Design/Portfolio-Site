@@ -1,0 +1,134 @@
+.game {
+  background: radial-gradient(#447d832a 1px, transparent 1.1px) center / 18px 18px, #e0eee9;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.game h3 { max-width: 7ch; }
+.eye {
+  width: clamp(7.25rem, 12vw, 10rem);
+  transform: rotate(-10deg);
+  filter: drop-shadow(0 4px 2px #25413b20);
+}
+.streak { color: var(--plum); font-size: .875rem; font-weight: 570; }
+.start, .puzzle, .card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  background: #fffdf6;
+  border-radius: 6%;
+  box-shadow: inset 0 0 0 1px #395d4917, 0 4px #cadbd1, 0 9px 14px #2344320e;
+}
+.start, .puzzle, .lens > div {
+  display: grid;
+  grid-template: repeat(var(--size, 3), 1fr) / repeat(var(--size, 3), 1fr);
+  padding: 4%;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.start { touch-action: manipulation; }
+.start span, .puzzle button, .lens span, .trail span { display: grid; place-items: center; }
+.start svg, .puzzle svg { width: 64%; aspect-ratio: 1; pointer-events: none; }
+.start b {
+  display: grid;
+  place-content: center;
+  width: 98%;
+  aspect-ratio: 1;
+  background: var(--forest);
+  color: #fffdf6;
+  border-radius: 50%;
+  font-size: clamp(.9rem, 1.5vw, 1.2rem);
+  font-weight: 570;
+  letter-spacing: -.03em;
+  transition: transform 180ms var(--ease-out);
+}
+@media (hover: hover) {
+  .start:hover b { transform: scale(1.07); }
+  .puzzle button[aria-disabled="false"]:hover { background: #223c300b; }
+}
+.start:active b { transform: scale(.94); }
+.puzzle button {
+  position: relative;
+  touch-action: pinch-zoom;
+  border-radius: 22%;
+}
+.game .puzzle button:focus-visible { outline: 2px solid var(--forest); outline-offset: -2px; }
+.puzzle button[data-result="found"] { background: #d4f1c8; box-shadow: inset 0 0 0 2px #27683d; }
+.puzzle button[data-result="wrong"] { background: #fbe1dc; }
+.puzzle button i {
+  position: absolute;
+  top: -4%;
+  right: -4%;
+  border-radius: 50%;
+  color: #fff;
+  background: #27683d;
+  font: bold 14px/1.35rem Arial, sans-serif;
+  width: 1.35rem;
+}
+.puzzle button[data-result="wrong"] i { background: #a43943; }
+.lens {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: 40%;
+  aspect-ratio: 1;
+  pointer-events: none;
+  overflow: hidden;
+  background: #fffdf6;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--forest), 0 0 0 5px white, 0 8px 24px #203d323b;
+}
+.lens > div {
+  width: 250%;
+  height: 250%;
+  padding: 10%;
+  transform-origin: top left;
+  transform: translate3d(var(--zoom-x), var(--zoom-y), 0) scale(2);
+}
+.lens::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#203d3250 0 0) center / 1px 100% no-repeat,
+    linear-gradient(#203d3250 0 0) center / 100% 1px no-repeat;
+}
+.message { margin-top: 1.2rem; text-align: center; letter-spacing: -.025em; }
+.message strong { font-size: 1rem; font-weight: 590; }
+.message p { margin-top: .22rem; font-size: .87rem; }
+.summary { display: grid; gap: 1rem; }
+.summary > button { justify-self: center; }
+.card {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: .45rem;
+  padding: 1rem;
+  border-radius: 1.25rem;
+  text-align: center;
+  aspect-ratio: 1.15;
+}
+.card .eye { width: 24%; }
+.card h4 { font: italic clamp(1.7rem, 3.1vw, 2.7rem)/1.1 Georgia, serif; letter-spacing: -.055em; }
+.card strong { font-size: 1.5rem; letter-spacing: -.04em; }
+.card p { font-size: .87rem; }
+.trail { display: flex; width: 100%; align-items: center; justify-content: center; }
+.trail span { width: 9%; color: #8e8b81; }
+.trail svg { width: 85%; }
+@media (prefers-reduced-motion: no-preference) {
+  .puzzle button svg { transition: transform 350ms cubic-bezier(.22, 1.7, .45, 1); }
+  .puzzle button[data-result="wrong"] svg { animation: wobble 300ms ease-out; }
+  .puzzle button i, .card { animation: stamp 230ms var(--ease-out); }
+  @keyframes wobble {
+    25%, 75% { translate: -3px; rotate: -5deg; }
+    50% { translate: 3px; rotate: 6deg; }
+  }
+  @keyframes stamp { from { opacity: 0; scale: .85; } }
+}
+@media (max-width: 760px) {
+  .game { grid-template-columns: minmax(0, 1fr); }
+  .game h3 { max-width: none; font-size: clamp(1.75rem, 8.8vw, 2.8rem); }
+  .eye { grid-area: 1 / 2; width: clamp(3rem, 16vw, 5rem); }
+  .card .eye { grid-area: auto; }
+  .streak { font-size: .8rem; }
+  .message p { font-size: .8rem; }
+}

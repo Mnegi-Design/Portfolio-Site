@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent } from "react";
-import { ShareChallenge, subscribeToChallenge } from "./share-challenge";
+import { ShareChallenge, pointsLabel, subscribeToBest, subscribeToChallenge } from "./share-challenge";
 import styles from "./hue-hunt.module.css";
 
 // Keep the rounded lightness clues distinct even on the last board.
@@ -48,23 +48,10 @@ function readBest() {
   }
 }
 
-function subscribeToBest(update: () => void) {
-  window.addEventListener("storage", update);
-  return () => window.removeEventListener("storage", update);
-}
-
 function readChallenge() {
   const value = new URLSearchParams(window.location.search).get("beat");
   if (!value || !/^\d+$/.test(value) || Number(value) > maxScore) return null;
   return Number(value);
-}
-
-function challengeLabel(target: number, score: number, complete: boolean) {
-  if (!complete) return `${target === maxScore ? "Match" : "Beat"} ${target} pts`;
-  if (score === target) return `Tied at ${target} pts!`;
-  const gap = Math.abs(score - target);
-  const margin = `${gap} ${gap === 1 ? "pt" : "pts"}`;
-  return score > target ? `Won by ${margin}!` : `${margin} behind`;
 }
 
 function lightness(hex: string) {
@@ -336,7 +323,7 @@ export function HueHunt({ active }: { active: boolean }) {
           <p>{complete ? "Tap a shade to copy its hex code." : twins ? "Find both tiles in the odd shade." : "Find the one tile that’s a different shade."}</p>
           {challenge !== null && (
             <span className={styles.target} role="status">
-              <span aria-hidden="true">🏁</span> {challengeLabel(challenge, score, complete)}
+              <span aria-hidden="true">🏁</span> {pointsLabel(challenge, score, complete, maxScore)}
             </span>
           )}
         </div>
