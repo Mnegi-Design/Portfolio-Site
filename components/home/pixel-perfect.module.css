@@ -132,3 +132,29 @@
   .streak { font-size: .8rem; }
   .message p { font-size: .8rem; }
 }
+
+.variants {
+  display: flex;
+  grid-column: 1 / -1;
+  width: min(100%, 20rem);
+  background: #203d3210;
+  border-radius: 1rem;
+  padding: .22rem;
+  font-size: clamp(.76rem, 2.9vw, .88rem);
+  font-weight: 560;
+  letter-spacing: -.035em;
+}
+.variants a {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-height: 2.75rem;
+  text-align: center;
+  border-radius: .8rem;
+  touch-action: manipulation;
+  transition: background-color 180ms var(--ease-out);
+}
+.variants a[aria-current] { background: #fffdf6; box-shadow: 0 2px 4px #25413b1c; }
+@media (max-width: 760px) {
+  .variants { width: 100%; }
+}

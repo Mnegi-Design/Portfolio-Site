@@ -5,6 +5,7 @@ import { useRef, useState, useSyncExternalStore, type CSSProperties, type MouseE
 import { HueHunt } from "./hue-hunt";
 import { GradientShuffle } from "./gradient-shuffle";
 import { PixelPerfect } from "./pixel-perfect";
+import { switchMode } from "./pixel-ui";
 import styles from "./design-playground.module.css";
 
 // Measure pulls in button widths so the same gesture works on narrow screens.
@@ -204,20 +205,13 @@ const modes = [
 
 function Games() {
   const hash = useSyncExternalStore(subscribeToMode, () => location.hash, () => "");
-  const selected = modes.find(mode => hash === "#" + mode.id) ?? modes[0];
-
-  // Keep a shareable URL without scrolling the controls out from under a finger.
-  function switchMode(event: MouseEvent<HTMLAnchorElement>) {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    const oldURL = location.href;
-    history.replaceState(null, "", event.currentTarget.href);
-    window.dispatchEvent(new HashChangeEvent("hashchange", { oldURL, newURL: location.href }));
-  }
+  const snap = hash === "#snap-to-perfect";
+  const selected = modes.find(mode => (snap ? "#pixel-perfect" : hash) === "#" + mode.id) ?? modes[0];
 
   return (
     <div className={styles.games}>
       {modes.map(({ id }) => <span key={id} className={styles.anchor} id={id} aria-hidden="true" />)}
+      <span className={styles.anchor} id="snap-to-perfect" aria-hidden="true" />
       <nav className={styles.modes} aria-label="Game mode" data-mode={selected.id}>
         {modes.map(mode => (
           <a key={mode.id} href={"#" + mode.id} onClick={switchMode} aria-current={mode === selected ? "location" : undefined}>
@@ -226,7 +220,7 @@ function Games() {
         ))}
       </nav>
       {modes.map(({ id, Game }) => (
-        <div key={id} hidden={id !== selected.id}><Game active={id === selected.id} /></div>
+        <div key={id} hidden={id !== selected.id}><Game active={id === selected.id} snap={snap} /></div>
       ))}
     </div>
   );

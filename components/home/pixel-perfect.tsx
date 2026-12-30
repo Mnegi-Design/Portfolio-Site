@@ -6,17 +6,9 @@ import { ShareChallenge, pointsLabel, subscribeToBest, subscribeToChallenge } fr
 import game from "./hue-hunt.module.css";
 import styles from "./pixel-perfect.module.css";
 
-const shapes = {
-  flower: "M50 18C64 -12 112 14 82 50C112 81 69 112 50 82C30 112 -12 81 18 50C-12 16 34 -12 50 18Z",
-  arch: "M5 95V50a45 45 0 0 1 90 0v45H65V50a15 15 0 0 0-30 0v45Z",
-  spark: "M50 0Q56 44 100 50Q56 56 50 100Q44 56 0 50Q44 44 50 0",
-  ring: "M50 3a47 47 0 1 1 0 94a47 47 0 1 1 0-94M50 31a19 19 0 1 0 0 38a19 19 0 1 0 0-38",
-  steps: "M4 96V65H35V35H65V4H96V96Z",
-  sun: "M37 0H63V23L82 5L98 23L79 38H100V62H79L98 78L82 95L63 77V100H37V77L18 95L2 78L21 62H0V38H21L2 23L18 5L37 23Z",
-  leaf: "M4 96V70Q4 4 70 4H96V30Q96 96 30 96Z",
-  cross: "M34 3H66V34H97V66H66V97H34V66H3V34H34Z",
-};
-type Shape = keyof typeof shapes;
+import { Eye, Mark, PixelIntro } from "./pixel-ui";
+import { SnapToPerfect } from "./snap-to-perfect";
+
 const rounds = [
   { size: 3, shape: "flower", color: "#e8593d", change: "translateX(11px)", clue: "Shifted right" },
   { size: 3, shape: "arch", color: "#6155d3", change: "translateY(-9px)", clue: "Shifted up" },
@@ -51,28 +43,6 @@ function bestScore() {
     const score = Number(localStorage.getItem(bestKey));
     return Number.isInteger(score) && score >= 0 && score <= maxScore ? score : 0;
   } catch { return 0; }
-}
-
-function Mark({ shape, change }: { shape: Shape; change?: string }) {
-  return (
-    <svg viewBox="0 0 100 100" aria-hidden="true" style={{ transform: change }}>
-      <path fill="currentColor" fillRule="evenodd" d={shapes[shape]} />
-    </svg>
-  );
-}
-
-function Eye({ happy }: { happy: boolean }) {
-  return (
-    <svg className={styles.eye} viewBox="0 0 148 122" aria-hidden="true">
-      <path fill="#ffbe35" stroke="#fffdf6" strokeWidth="5" strokeLinejoin="round"
-        d="M9 50 32 43 20 18 50 29 55 5 75 25 96 6 99 32 130 23 118 48 143 59 116 70 132 98 99 88 96 116 74 96 51 115 48 90 18 100 30 73 5 66 23 56Z" />
-      {happy ? <path d="M38 66Q74 21 110 66" fill="none" stroke="currentColor" strokeWidth="9" strokeLinecap="round"/> :
-        <g><path fill="#fffdf6" d="M27 60Q74 0 121 60Q74 120 27 60" />
-          <circle cx="74" cy="60" r="26" fill="currentColor" />
-          <circle cx="83" cy="50" r="7" fill="#fffdf6" />
-        </g>}
-    </svg>
-  );
 }
 
 function Puzzle({ index, target, phase, picked, choose }: {
@@ -170,9 +140,14 @@ function Puzzle({ index, target, phase, picked, choose }: {
   );
 }
 
-export function PixelPerfect({ active }: { active: boolean }) {
+export function PixelPerfect({ active, snap }: { active: boolean; snap: boolean }) {
   const search = useSyncExternalStore(subscribeToChallenge, () => window.location.search, () => "");
-  return <Run key={search} active={active} challenge={parseChallenge(search)} />;
+  return (
+    <>
+      <div hidden={snap}><Run key={search} active={active && !snap} challenge={parseChallenge(search)} /></div>
+      <div hidden={!snap}><SnapToPerfect key={search} active={active && snap} search={search} /></div>
+    </>
+  );
 }
 
 function Run({ active, challenge }: { active: boolean; challenge: ReturnType<typeof parseChallenge> }) {
@@ -294,20 +269,13 @@ function Run({ active, challenge }: { active: boolean; challenge: ReturnType<typ
 
   return (
     <section className={game.game + " " + styles.game} aria-labelledby="pixel-title">
-      <div className={game.intro}>
-        <Eye happy={phase === "right" || (complete && hits > 0)} />
-        <div>
-          <h3 id="pixel-title">Pixel <em>perfect.</em></h3>
-          <p>Spot the one shape that’s out of place, tilted or the wrong size.</p>
-          {challenge && <span role="status" className={game.target}>
-            🏁 {pointsLabel(challenge.goal, score, complete, maxScore)}
-          </span>}
-        </div>
+      <PixelIntro snap={false} happy={phase === "right" || (complete && hits > 0)}
+        target={challenge && pointsLabel(challenge.goal, score, complete, maxScore)}>
         <div className={game.controls}>
           <span className={game.best}>🏆 Best {Math.max(sessionBest, stored)} pts</span>
           <span className={styles.streak}>{ready ? "3 in a row → ×1.5" : complete ? (record ? "New best!" : hits + "/10 spotted") : streak + " in a row · ×" + multiplier(streak)}</span>
         </div>
-      </div>
+      </PixelIntro>
       <div ref={area} className={game.play}>
         {complete ? (
           <div className={styles.summary}>
