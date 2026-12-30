@@ -5,7 +5,7 @@ import { useRef, useState, useSyncExternalStore, type CSSProperties, type MouseE
 import { HueHunt } from "./hue-hunt";
 import { GradientShuffle } from "./gradient-shuffle";
 import { PixelPerfect } from "./pixel-perfect";
-import { switchMode } from "./pixel-ui";
+import { pixelModes, switchMode } from "./pixel-ui";
 import styles from "./design-playground.module.css";
 
 // Measure pulls in button widths so the same gesture works on narrow screens.
@@ -205,13 +205,14 @@ const modes = [
 
 function Games() {
   const hash = useSyncExternalStore(subscribeToMode, () => location.hash, () => "");
-  const snap = hash === "#snap-to-perfect";
-  const selected = modes.find(mode => (snap ? "#pixel-perfect" : hash) === "#" + mode.id) ?? modes[0];
+  const pixelMode = pixelModes.find(mode => hash === "#" + mode.id);
+  const selectedId = pixelMode ? "pixel-perfect" : hash.slice(1);
+  const selected = modes.find(mode => mode.id === selectedId) ?? modes[0];
 
   return (
     <div className={styles.games}>
       {modes.map(({ id }) => <span key={id} className={styles.anchor} id={id} aria-hidden="true" />)}
-      <span className={styles.anchor} id="snap-to-perfect" aria-hidden="true" />
+      {pixelModes.slice(1).map(({ id }) => <span key={id} className={styles.anchor} id={id} aria-hidden="true" />)}
       <nav className={styles.modes} aria-label="Game mode" data-mode={selected.id}>
         {modes.map(mode => (
           <a key={mode.id} href={"#" + mode.id} onClick={switchMode} aria-current={mode === selected ? "location" : undefined}>
@@ -220,7 +221,7 @@ function Games() {
         ))}
       </nav>
       {modes.map(({ id, Game }) => (
-        <div key={id} hidden={id !== selected.id}><Game active={id === selected.id} snap={snap} /></div>
+        <div key={id} hidden={id !== selected.id}><Game active={id === selected.id} mode={pixelMode?.id} /></div>
       ))}
     </div>
   );

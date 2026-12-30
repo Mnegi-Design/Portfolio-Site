@@ -6,7 +6,8 @@ import { ShareChallenge, pointsLabel, subscribeToBest, subscribeToChallenge } fr
 import game from "./hue-hunt.module.css";
 import styles from "./pixel-perfect.module.css";
 
-import { Eye, Mark, PixelIntro } from "./pixel-ui";
+import { Eye, Mark, PixelIntro, type PixelMode } from "./pixel-ui";
+import { PerfectRotation } from "./perfect-rotation";
 import { SnapToPerfect } from "./snap-to-perfect";
 
 const rounds = [
@@ -140,12 +141,19 @@ function Puzzle({ index, target, phase, picked, choose }: {
   );
 }
 
-export function PixelPerfect({ active, snap }: { active: boolean; snap: boolean }) {
+export function PixelPerfect({ active, mode = "pixel-perfect" }: { active: boolean; mode?: PixelMode }) {
   const search = useSyncExternalStore(subscribeToChallenge, () => window.location.search, () => "");
   return (
     <>
-      <div hidden={snap}><Run key={search} active={active && !snap} challenge={parseChallenge(search)} /></div>
-      <div hidden={!snap}><SnapToPerfect key={search} active={active && snap} search={search} /></div>
+      <div hidden={mode !== "pixel-perfect"}>
+        <Run key={search} active={active && mode === "pixel-perfect"} challenge={parseChallenge(search)} />
+      </div>
+      <div hidden={mode !== "snap-to-perfect"}>
+        <SnapToPerfect key={search} active={active && mode === "snap-to-perfect"} search={search} />
+      </div>
+      <div hidden={mode !== "perfect-rotation"}>
+        <PerfectRotation key={search} active={active && mode === "perfect-rotation"} search={search} />
+      </div>
     </>
   );
 }
@@ -268,8 +276,8 @@ function Run({ active, challenge }: { active: boolean; challenge: ReturnType<typ
   ].join("\n");
 
   return (
-    <section className={game.game + " " + styles.game} aria-labelledby="pixel-title">
-      <PixelIntro snap={false} happy={phase === "right" || (complete && hits > 0)}
+    <section className={game.game + " " + styles.game} aria-labelledby="pixel-perfect-title">
+      <PixelIntro mode="pixel-perfect" happy={phase === "right" || (complete && hits > 0)}
         target={challenge && pointsLabel(challenge.goal, score, complete, maxScore)}>
         <div className={game.controls}>
           <span className={game.best}>🏆 Best {Math.max(sessionBest, stored)} pts</span>

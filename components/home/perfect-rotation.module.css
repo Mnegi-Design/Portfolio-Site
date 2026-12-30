@@ -1,0 +1,97 @@
+.pattern {
+  position: absolute;
+  inset: 5% 5% 35%;
+  display: grid;
+  grid-template: 1fr 1fr / 1fr 1fr;
+  pointer-events: none;
+}
+.pattern svg { width: 32%; }
+.pattern svg:nth-child(even) { justify-self: end; }
+.pattern svg:nth-child(n+3) { align-self: end; }
+.dial {
+  position: absolute;
+  top: 4%;
+  left: 19%;
+  width: 62%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #f5f2e8;
+  box-shadow: inset 0 0 0 1px #203d3220, 0 2px 4px #203d320f;
+  cursor: grab;
+  touch-action: none;
+}
+.dial:active { cursor: grabbing; }
+.dial[aria-disabled="true"] { cursor: default; }
+.dial::before, .dial::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.dial::before {
+  inset: 3%;
+  background: repeating-conic-gradient(from -.5deg, #203d32 0 1deg, transparent 1deg 30deg),
+    repeating-conic-gradient(from -.4deg, #203d3260 0 .8deg, transparent .8deg 6deg);
+  mask: radial-gradient(closest-side, transparent 86%, black 87%);
+}
+.dial::after {
+  inset: 12%;
+  background: #fffdf7;
+  box-shadow: 0 3px 6px #203d321f, 0 1px 1px #203d322b;
+}
+.rotor, .ghost {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #ee542c;
+  z-index: 1;
+  pointer-events: none;
+}
+.rotor svg, .ghost svg { width: 48%; }
+.ghost { opacity: .21; }
+.rotor i {
+  position: absolute;
+  top: 7%;
+  left: 50%;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: 15%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--forest);
+  box-shadow: 0 0 0 2px #fffdf6, 0 2px 5px #203d3240;
+}
+.rotor i::before {
+  content: "";
+  width: 22%;
+  aspect-ratio: 1;
+  background: #fffdf6;
+  border-radius: 50%;
+}
+.rotor[data-held] { will-change: rotate; }
+.rotor[data-held] i { scale: 1.12; }
+.rotor[data-reveal="true"] i { background: #008775; }
+.controls {
+  position: absolute;
+  inset: 70% 5% 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem;
+  border-top: 1px dashed #203d3233;
+}
+.controls button { touch-action: manipulation; font-size: clamp(.8rem, 4.5cqw, .97rem); }
+.controls button:not(:nth-child(2)) {
+  border: 1px solid #203d3240;
+  border-radius: 50%;
+  width: clamp(2.8rem, 15cqw, 3.35rem);
+  aspect-ratio: 1;
+  font-weight: 560;
+}
+.controls button:active { scale: .96; }
+@media (prefers-reduced-motion: no-preference) {
+  .rotor i, .controls button { transition: scale 140ms var(--ease-out); }
+  .rotor[data-reveal="true"] { transition: rotate 410ms 130ms cubic-bezier(.2, 1.36, .36, 1); }
+}

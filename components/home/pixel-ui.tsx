@@ -12,7 +12,7 @@ const shapes = {
   leaf: "M4 96V70Q4 4 70 4H96V30Q96 96 30 96Z",
   cross: "M34 3H66V34H97V66H66V97H34V66H3V34H34Z",
 };
-type Shape = keyof typeof shapes;
+export type Shape = keyof typeof shapes;
 
 export function Mark({ shape, change }: { shape: Shape; change?: string }) {
   return (
@@ -45,21 +45,29 @@ export function switchMode(event: MouseEvent<HTMLAnchorElement>) {
   window.dispatchEvent(new HashChangeEvent("hashchange", { oldURL, newURL: location.href }));
 }
 
-export function PixelIntro({ snap, happy, target, children }: {
-  snap: boolean; happy: boolean; target: string | null; children: ReactNode;
+export const pixelModes = [
+  { id: "pixel-perfect", title: "Spot the odd one", help: "Spot the one shape that’s out of place, tilted or the wrong size." },
+  { id: "snap-to-perfect", title: "Snap to Perfect", help: "Drag the orange shape into the gap. Release to see how close you got." },
+  { id: "perfect-rotation", title: "Perfect Rotation", help: "Drag the dial until the orange shape matches the four around it." },
+] as const;
+export type PixelMode = typeof pixelModes[number]["id"];
+
+export function PixelIntro({ mode, happy, target, children }: {
+  mode: PixelMode; happy: boolean; target: string | null; children: ReactNode;
 }) {
   return (
     <div className={game.intro}>
       <Eye happy={happy} />
       <div>
-        <h3 id={snap ? "snap-title" : "pixel-title"}>Pixel <em>perfect.</em></h3>
-        <p>{snap ? "Drag the orange shape into the gap. Release to see how close you got." :
-          "Spot the one shape that’s out of place, tilted or the wrong size."}</p>
+        <h3 id={mode + "-title"}>Pixel <em>perfect.</em></h3>
+        <p>{pixelModes.find(item => item.id === mode)?.help}</p>
         {target && <span role="status" className={game.target}>🏁 {target}</span>}
       </div>
       <nav className={styles.variants} aria-label="Pixel Perfect mode">
-        <a href="#pixel-perfect" onClick={switchMode} aria-current={!snap ? "location" : undefined}>Spot the odd one</a>
-        <a href="#snap-to-perfect" onClick={switchMode} aria-current={snap ? "location" : undefined}>Snap to Perfect</a>
+        {pixelModes.map(item => (
+          <a key={item.id} href={"#" + item.id} onClick={switchMode}
+            aria-current={mode === item.id ? "location" : undefined}>{item.title}</a>
+        ))}
       </nav>
       {children}
     </div>
