@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { Confetti } from "./hue-hunt";
 import { ShareChallenge, pointsLabel, subscribeToBest, subscribeToChallenge } from "./share-challenge";
+import { recordResult } from "./designer-profile";
 import game from "./hue-hunt.module.css";
 import styles from "./pixel-perfect.module.css";
 
@@ -236,6 +237,7 @@ function Run({ active, challenge }: { active: boolean; challenge: ReturnType<typ
     if (!active || live || ready || complete) return;
     const timer = window.setTimeout(() => {
       if (last) {
+        recordResult("pixel-perfect", score);
         if (score > Math.max(sessionBest, bestScore())) {
           setSessionBest(score);
           setRecord(true);

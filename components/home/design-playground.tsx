@@ -5,6 +5,7 @@ import { useRef, useState, useSyncExternalStore, type CSSProperties, type MouseE
 import { HueHunt } from "./hue-hunt";
 import { GradientShuffle } from "./gradient-shuffle";
 import { PixelPerfect } from "./pixel-perfect";
+import { DesignerCard } from "./designer-card";
 import { pixelModes, switchMode } from "./pixel-ui";
 import styles from "./design-playground.module.css";
 
@@ -203,7 +204,7 @@ const modes = [
   { id: "pixel-perfect", label: "Pixel Perfect", icon: styles.pixelIcon, Game: PixelPerfect },
 ];
 
-function Games() {
+function Games({ paused }: { paused: boolean }) {
   const hash = useSyncExternalStore(subscribeToMode, () => location.hash, () => "");
   const pixelMode = pixelModes.find(mode => hash === "#" + mode.id);
   const selectedId = pixelMode ? "pixel-perfect" : hash.slice(1);
@@ -221,17 +222,19 @@ function Games() {
         ))}
       </nav>
       {modes.map(({ id, Game }) => (
-        <div key={id} hidden={id !== selected.id}><Game active={id === selected.id} mode={pixelMode?.id} /></div>
+        <div key={id} hidden={id !== selected.id}><Game active={!paused && id === selected.id} mode={pixelMode?.id} /></div>
       ))}
     </div>
   );
 }
 
 export function DesignPlayground() {
+  const [viewingCard, setViewingCard] = useState(false);
   return (
     <section className={`page-shell ${styles.playground}`} id="design-playground" aria-labelledby="playground-title">
       <h2 id="playground-title">Design <em>playground.</em></h2>
-      <Games />
+      <Games paused={viewingCard} />
+      <DesignerCard onOpenChange={setViewingCard} />
       <div className={styles.experiments}>
         <ElasticButton />
         <LiquidSwitch />

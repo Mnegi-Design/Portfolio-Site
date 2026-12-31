@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent } from "react";
 import { Confetti } from "./hue-hunt";
 import { ShareChallenge, subscribeToChallenge } from "./share-challenge";
+import { recordResult } from "./designer-profile";
 import game from "./hue-hunt.module.css";
 import styles from "./gradient-shuffle.module.css";
 
@@ -254,6 +255,7 @@ function ShuffleRun({ active, challenge }: { active: boolean; challenge: Challen
     setHint(null);
     if (round !== scenes.length - 1 || !next.every((value, i) => value === i + 1)) return;
     const score = total + 1;
+    recordResult("gradient-shuffle", score);
     if (best !== null && score >= best) return;
     setSessionBest(score);
     setRecord(true);

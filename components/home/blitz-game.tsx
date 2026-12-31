@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 import { BLITZ_MS, blitzChallenge, blitzTurn, scoreBlitz, startBlitz, type BlitzRun } from "./blitz-rules";
 import { Confetti } from "./hue-hunt";
+import { recordResult } from "./designer-profile";
 import { Eye, PixelIntro } from "./pixel-ui";
 import { usePageVisible, type BoardProps } from "./precision-game";
 import { ShareChallenge, pointsLabel, subscribeToBest } from "./share-challenge";
@@ -123,7 +124,9 @@ export function BlitzGame<Result extends { error: number }>({ active, search, ro
   }, [playing]);
 
   useEffect(() => {
-    if (!finished || !run || run.score <= readBest()) return;
+    if (!finished || !run) return;
+    recordResult("blitz", run.score);
+    if (run.score <= readBest()) return;
     try { localStorage.setItem(bestKey, String(run.score)); } catch { /* Keep the session best. */ }
   }, [finished, run]);
 

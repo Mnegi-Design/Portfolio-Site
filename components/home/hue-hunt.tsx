@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent } from "react";
 import { ShareChallenge, pointsLabel, subscribeToBest, subscribeToChallenge } from "./share-challenge";
+import { recordResult } from "./designer-profile";
 import styles from "./hue-hunt.module.css";
 
 // Keep the rounded lightness clues distinct even on the last board.
@@ -206,7 +207,7 @@ export function HueHunt({ active }: { active: boolean }) {
 
   useEffect(() => {
     if (phase !== "playing") return;
-    // Only the mode switch pauses a run. Background tabs still use the real deadline.
+    // Switching modes or opening the designer card pauses a run.
     if (!active) {
       const pausedAt = performance.now();
       return () => {
@@ -234,6 +235,7 @@ export function HueHunt({ active }: { active: boolean }) {
       const next = palette.length + 1;
       setPalette([...palette, round.colors[variant]]);
       if (next === rounds.length) {
+        recordResult("hue-hunt", score);
         moveFocus.current = Boolean(board.current?.contains(document.activeElement));
         const previous = Math.max(sessionBest, readBest());
         if (score > previous) {

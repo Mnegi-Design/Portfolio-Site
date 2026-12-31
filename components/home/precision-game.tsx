@@ -5,6 +5,7 @@ import { Confetti } from "./hue-hunt";
 import { Eye, Mark, PixelIntro, type Shape } from "./pixel-ui";
 import { ShareChallenge, pointsLabel, subscribeToBest } from "./share-challenge";
 import { targetSpeed } from "./rotation-motion";
+import { recordResult } from "./designer-profile";
 import game from "./hue-hunt.module.css";
 import pixel from "./pixel-perfect.module.css";
 import styles from "./precision-game.module.css";
@@ -98,6 +99,7 @@ export function PrecisionGame<Result extends { points: number }>({ active, searc
     if (result || !active) return;
     setAnswers([...answers, answer]);
     const total = score + answer.points;
+    if (last) recordResult(mode, total);
     if (last && total > Math.max(readBest(bestKey, maxScore), sessionBest)) {
       setSessionBest(total);
       setRecord(true);
