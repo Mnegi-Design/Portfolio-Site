@@ -19,13 +19,22 @@ const variants = {
 export type BoardProps<Result> = {
   active: boolean;
   magnetic: boolean;
-  mode: keyof typeof variants;
+  mode: keyof typeof variants | "blitz";
   streak: number;
   index: number;
   variant: number;
   result?: Result;
   submit: (answer: Result) => void;
 };
+
+function subscribeToVisibility(update: () => void) {
+  document.addEventListener("visibilitychange", update);
+  return () => document.removeEventListener("visibilitychange", update);
+}
+
+export function usePageVisible() {
+  return useSyncExternalStore(subscribeToVisibility, () => !document.hidden, () => false);
+}
 
 function parseChallenge(search: string, param: string, count: number) {
   const params = new URLSearchParams(search);

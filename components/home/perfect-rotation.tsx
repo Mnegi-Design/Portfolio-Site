@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { attract, coast, delta, targetCourse, velocity, type Sample } from "./rotation-motion";
 import { Eye, Mark, type Shape } from "./pixel-ui";
-import { PrecisionGame, type BoardProps } from "./precision-game";
+import { PrecisionGame, usePageVisible, type BoardProps } from "./precision-game";
+import { BlitzGame } from "./blitz-game";
 import game from "./hue-hunt.module.css";
 import shared from "./precision-game.module.css";
 import styles from "./perfect-rotation.module.css";
@@ -36,11 +37,6 @@ function measure(angle: number, target: number, period: number, tolerance = 0): 
   return { correction, error, points: Math.max(0, 200 - Math.max(0, error - tolerance) * 5) };
 }
 
-function subscribeToVisibility(update: () => void) {
-  document.addEventListener("visibilitychange", update);
-  return () => document.removeEventListener("visibilitychange", update);
-}
-
 function References({ shape, color, turn }: { shape: Shape; color: string; turn: string }) {
   return (
     <div className={styles.pattern} style={{ color }} aria-hidden="true">
@@ -55,7 +51,7 @@ function MemoryRound(props: BoardProps<Result>) {
   const { target } = angles(index, variant);
   // Wait for an explicit start on arrival. Next round is itself the start gesture.
   const [seconds, setSeconds] = useState<number | null>(index === 0 ? null : 3);
-  const visible = useSyncExternalStore(subscribeToVisibility, () => !document.hidden, () => false);
+  const visible = usePageVisible();
   const running = active && visible;
   const remaining = useRef(3000);
   const board = useRef<HTMLDivElement>(null);
@@ -199,6 +195,7 @@ function useMovingTarget(running: boolean, index: number, variant: number, targe
 function Dial({ active, index, variant, result, submit, magnetic, streak, mode }: BoardProps<Result>) {
   const memory = mode === "memory-rotation";
   const moving = mode === "moving-target";
+  const timed = moving || mode === "blitz";
   const { shape, color, period } = rounds[index];
   const { target, start } = angles(index, variant);
   const { canvas, shown, elapsed } = useMovingTarget(moving && active && !result, index, variant, target);
@@ -209,10 +206,10 @@ function Dial({ active, index, variant, result, submit, magnetic, streak, mode }
   const spin = useRef<{ frame: number; angle: number } | null>(null);
 
   useEffect(() => {
-    if (moving && active && !result && document.activeElement === document.body) {
+    if (timed && active && !result && document.activeElement === document.body) {
       dial.current?.focus({ preventScroll: true });
     }
-  }, [moving, active, result]);
+  }, [timed, active, result]);
 
   const clearDrag = useCallback(() => {
     window.clearTimeout(drag.current?.timer);
@@ -366,7 +363,7 @@ function Dial({ active, index, variant, result, submit, magnetic, streak, mode }
   }
 
   function lock() {
-    if (!active || result || (drag.current && !moving)) return;
+    if (!active || result || (drag.current && !timed)) return;
     const held = drag.current;
     const answer = held ? Math.round(held.angle) : stop();
     if (held) {
@@ -384,7 +381,7 @@ function Dial({ active, index, variant, result, submit, magnetic, streak, mode }
 
   function lockWhileTurning(event: PointerEvent<HTMLButtonElement>) {
     // A second touch doesn't generate a click while the first finger holds the dial.
-    if (moving && drag.current && event.pointerType === "touch" && !event.isPrimary) {
+    if (timed && drag.current && event.pointerType === "touch" && !event.isPrimary) {
       event.preventDefault();
       lock();
     }
@@ -456,12 +453,14 @@ const difficulties = [
   { mode: "perfect-rotation", title: "Classic", Board: Dial },
   { mode: "memory-rotation", title: "Memory Rotation", Board: MemoryRound },
   { mode: "moving-target", title: "Moving Target", Board: MovingRound },
+  { mode: "blitz", title: "Blitz", Board: Dial },
 ] as const;
 type Difficulty = typeof difficulties[number]["mode"];
 
 export function PerfectRotation({ active, search }: { active: boolean; search: string }) {
   const [selected, setSelected] = useState<Difficulty>(() => {
     const params = new URLSearchParams(search);
+    if (params.has("blitz")) return "blitz";
     return params.has("moving") ? "moving-target" : params.has("memory") ? "memory-rotation" : "perfect-rotation";
   });
   const group = useRef<HTMLDivElement>(null);
@@ -487,9 +486,14 @@ export function PerfectRotation({ active, search }: { active: boolean; search: s
     <>
       {difficulties.map(({ mode, Board }) => (
         <div ref={selected === mode ? group : null} key={mode} hidden={selected !== mode}>
-          <PrecisionGame<Result> active={active && selected === mode} search={search}
-            mode={mode} rounds={rounds} difficulty={difficulty}
-            Board={Board} describe={result => result.error + "° off"} />
+          {mode === "blitz" ? (
+            <BlitzGame<Result> active={active && selected === mode} search={search}
+              rounds={rounds} difficulty={difficulty} Board={Board} />
+          ) : (
+            <PrecisionGame<Result> active={active && selected === mode} search={search}
+              mode={mode} rounds={rounds} difficulty={difficulty}
+              Board={Board} describe={result => result.error + "° off"} />
+          )}
         </div>
       ))}
     </>

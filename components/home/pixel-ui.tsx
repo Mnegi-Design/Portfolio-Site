@@ -55,6 +55,7 @@ export type PixelMode = typeof pixelModes[number]["id"];
 const rotationHelp = {
   "memory-rotation": "Remember the angle for 3 seconds. Then turn the orange shape to match it from memory.",
   "moving-target": "Match the spinning shapes and lock in within 2° for a perfect hit. Watch for reversals!",
+  blitz: "Match as many angles as you can in 30 seconds. Get within 2° to earn an extra second.",
 };
 
 export function PixelIntro({ mode, happy, target, children, variant }: {

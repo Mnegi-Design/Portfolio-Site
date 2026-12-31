@@ -204,7 +204,7 @@
 .difficulty {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: .82fr 1.1fr 1fr;
+  grid-template-columns: .86fr 1.18fr 1.06fr .72fr;
   width: min(100%, 24rem);
   gap: .35rem;
   font-size: clamp(.76rem, 2.9vw, .84rem);
@@ -289,6 +289,10 @@
 }
 @media (max-width: 760px) {
   .difficulty { width: 100%; }
+}
+@media (max-width: 370px) {
+  .difficulty { gap: .2rem; font-size: .72rem; }
+  .difficulty button { padding-inline: .12rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-hit="true"] .pattern svg { animation: slowCatch 780ms cubic-bezier(.2,.7,.25,1); }
