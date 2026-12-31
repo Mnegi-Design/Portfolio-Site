@@ -52,15 +52,16 @@ export const pixelModes = [
 ] as const;
 export type PixelMode = typeof pixelModes[number]["id"];
 
-export function PixelIntro({ mode, happy, target, children }: {
-  mode: PixelMode; happy: boolean; target: string | null; children: ReactNode;
+export function PixelIntro({ mode, happy, target, children, memory = false }: {
+  mode: PixelMode; happy: boolean; target: string | null; children: ReactNode; memory?: boolean;
 }) {
   return (
     <div className={game.intro}>
       <Eye happy={happy} />
       <div>
-        <h3 id={mode + "-title"}>Pixel <em>perfect.</em></h3>
-        <p>{pixelModes.find(item => item.id === mode)?.help}</p>
+        <h3 id={memory ? "memory-rotation-title" : mode + "-title"}>Pixel <em>perfect.</em></h3>
+        <p>{memory ? "Remember the angle for 3 seconds. Then turn the orange shape to match it from memory." :
+          pixelModes.find(item => item.id === mode)?.help}</p>
         {target && <span role="status" className={game.target}>🏁 {target}</span>}
       </div>
       <nav className={styles.variants} aria-label="Pixel Perfect mode">

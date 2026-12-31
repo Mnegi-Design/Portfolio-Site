@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 import { Confetti } from "./hue-hunt";
 import { Eye, Mark, PixelIntro, type Shape } from "./pixel-ui";
 import { ShareChallenge, pointsLabel, subscribeToBest } from "./share-challenge";
@@ -11,11 +11,13 @@ import styles from "./precision-game.module.css";
 const variants = {
   "snap-to-perfect": { title: "Snap to Perfect", param: "snap", subject: "patterns", finish: "Five snaps!" },
   "perfect-rotation": { title: "Perfect Rotation", param: "turn", subject: "rotations", finish: "Five turns!" },
+  "memory-rotation": { title: "Memory Rotation", param: "memory", subject: "rotations from memory", finish: "From memory!" },
 };
 
 export type BoardProps<Result> = {
   active: boolean;
   magnetic: boolean;
+  memory: boolean;
   streak: number;
   index: number;
   variant: number;
@@ -41,26 +43,29 @@ function readBest(bestKey: string, maxScore: number) {
 
 const randomVariant = () => String.fromCharCode(65 + Math.floor(Math.random() * 12));
 
-export function PrecisionGame<Result extends { points: number }>({ active, search, mode, rounds, Board, describe }: {
+export function PrecisionGame<Result extends { points: number }>({ active, search, mode, rounds, Board, describe, difficulty }: {
   active: boolean;
   search: string;
   mode: keyof typeof variants;
   rounds: readonly { shape: Shape; color: string }[];
   Board: ComponentType<BoardProps<Result>>;
   describe: (result: Result) => string;
+  difficulty?: ReactNode;
 }) {
   const { title, param, subject, finish } = variants[mode];
+  const memory = mode === "memory-rotation";
+  const parent = memory ? "perfect-rotation" : mode;
   const challenge = parseChallenge(search, param, rounds.length);
   const bestKey = mode + ".best-score";
   const maxScore = 200 * rounds.length;
-  // Start with a stable server-rendered board. Deal each subsequent layout on advance.
-  const [layout, setLayout] = useState(challenge?.layout ?? "A");
+  // Memory starts behind a ready screen, so its first angle can vary on every visit.
+  const [layout, setLayout] = useState(() => challenge?.layout ?? (memory ? randomVariant() : "A"));
   const [answers, setAnswers] = useState<Result[]>([]);
   const [index, setIndex] = useState(0);
   const [record, setRecord] = useState(false);
   const [sessionBest, setSessionBest] = useState(0);
   const [magnetic, setMagnetic] = useState(true);
-  const rotation = mode === "perfect-rotation";
+  const rotation = parent === "perfect-rotation";
   let streak = 0;
   let longest = 0;
   if (rotation) {
@@ -120,16 +125,17 @@ export function PrecisionGame<Result extends { points: number }>({ active, searc
 
   return (
     <section className={game.game + " " + pixel.game} aria-labelledby={mode + "-title"}>
-      <PixelIntro mode={mode} happy={complete || Boolean(result && result.points >= 170)}
+      <PixelIntro mode={parent} memory={memory} happy={complete || Boolean(result && result.points >= 170)}
         target={challenge && (complete ? "Target " + challenge.goal + " pts" : pointsLabel(challenge.goal, score, false, maxScore))}>
+        {difficulty}
         <div className={game.controls}>
           <span className={game.best}>🏆 Best {Math.max(sessionBest, stored)} pts</span>
-          {rotation && !complete ? (
+          {rotation && !memory && !complete ? (
             <button type="button" className={styles.magnet} role="switch" aria-checked={magnetic}
               title="Snap within 3° on slow drags" onClick={() => setMagnetic(!magnetic)}>
               Magnet <i aria-hidden="true" />
             </button>
-          ) : <span className={pixel.streak}>{record ? "New best!" : "200 pts per round"}</span>}
+          ) : <span className={pixel.streak}>{record ? "New best!" : memory ? "3s · No magnet" : "200 pts per round"}</span>}
         </div>
       </PixelIntro>
       <div className={game.play} ref={play}>
@@ -149,7 +155,7 @@ export function PrecisionGame<Result extends { points: number }>({ active, searc
               </div>
               <p>{accuracy}% accuracy{streakLabel}</p>
             </div>
-            <ShareChallenge title={title} text={text} href={"?" + param + "=" + layout + "&score=" + score + "#" + mode} />
+            <ShareChallenge title={title} text={text} href={"?" + param + "=" + layout + "&score=" + score + "#" + parent} />
             <button type="button" ref={next} className={game.action} onClick={advance}>Play again ↻</button>
           </div>
         ) : (
@@ -166,7 +172,7 @@ export function PrecisionGame<Result extends { points: number }>({ active, searc
             </div>
             <div className={styles.surface}>
               <Board key={index} active={active} index={index} variant={layout.charCodeAt(index) - 65}
-                magnetic={magnetic} streak={streak} result={result} submit={submit} />
+                magnetic={!memory && magnetic} memory={memory} streak={streak} result={result} submit={submit} />
               {result && (
                 <div className={styles.feedback}>
                   <div role="status">

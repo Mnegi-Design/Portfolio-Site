@@ -200,3 +200,94 @@
     to { translate: 0 -350%; opacity: 0; rotate: 90deg; }
   }
 }
+
+.difficulty {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: .5rem;
+  font-size: .88rem;
+  font-weight: 550;
+  letter-spacing: -.02em;
+}
+.difficulty button {
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+  border: 1px solid #203d324d;
+  border-radius: 2rem;
+  touch-action: manipulation;
+}
+.difficulty button[aria-pressed="true"] {
+  background: var(--forest);
+  border-color: var(--forest);
+  color: #fffdf6;
+}
+.difficulty button:active { scale: .97; }
+.ready {
+  position: absolute;
+  inset: 0 0 30%;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1.6cqw;
+}
+.ready svg {
+  grid-area: auto;
+  width: 30cqw;
+  margin-bottom: 1.5cqw;
+}
+.ready strong {
+  font: italic 9cqw/1.05 Georgia, serif;
+  letter-spacing: -.05em;
+}
+.ready span, .prompt {
+  font-size: clamp(.8rem, 4.7cqw, 1rem);
+  letter-spacing: -.025em;
+}
+.prompt {
+  position: absolute;
+  inset: 70% 5% 0;
+  display: flex;
+  gap: .6rem;
+  align-items: center;
+  justify-content: center;
+  border-top: 1px dashed #203d3233;
+  font-weight: 550;
+}
+.prompt b {
+  display: grid;
+  place-items: center;
+  min-width: 2.25rem;
+  aspect-ratio: 1;
+  background: #ffdf91;
+  border-radius: 50%;
+}
+.preview:focus { outline: none; }
+.watch {
+  position: absolute;
+  top: 4%;
+  left: 19%;
+  width: 62%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #f5f2e8;
+  display: grid;
+  place-items: center;
+}
+.watch svg:first-child { width: 52%; }
+.watch svg:last-child { position: absolute; width: 100%; rotate: -90deg; }
+.watch circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+}
+@media (max-width: 760px) {
+  .difficulty { justify-self: center; gap: .35rem; font-size: .82rem; }
+  .difficulty button { padding-inline: .86rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .difficulty button { transition: scale 120ms, background-color 160ms, color 160ms; }
+  [data-recall="true"] .dial, [data-recall="true"] .pattern { animation: reveal 190ms var(--ease-out); }
+  @keyframes reveal { from { opacity: 0; scale: .97; } }
+}

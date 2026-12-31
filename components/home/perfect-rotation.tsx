@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from "react";
 import { attract, coast, delta, velocity, type Sample } from "./rotation-motion";
-import { Mark } from "./pixel-ui";
+import { Eye, Mark, type Shape } from "./pixel-ui";
 import { PrecisionGame, type BoardProps } from "./precision-game";
 import game from "./hue-hunt.module.css";
 import shared from "./precision-game.module.css";
@@ -36,7 +36,100 @@ function measure(angle: number, target: number, period: number): Result {
   return { correction, error, points: Math.max(0, 200 - error * 5) };
 }
 
-function Dial({ active, index, variant, result, submit, magnetic, streak }: BoardProps<Result>) {
+function subscribeToVisibility(update: () => void) {
+  document.addEventListener("visibilitychange", update);
+  return () => document.removeEventListener("visibilitychange", update);
+}
+
+function References({ shape, color, target }: { shape: Shape; color: string; target: number }) {
+  return (
+    <div className={styles.pattern} style={{ color }} aria-hidden="true">
+      {[0, 1, 2, 3].map(i => <Mark key={i} shape={shape} change={"rotate(" + target + "deg)"} />)}
+    </div>
+  );
+}
+
+function MemoryRound(props: BoardProps<Result>) {
+  const { active, index, variant } = props;
+  const { shape, color } = rounds[index];
+  const { target } = angles(index, variant);
+  // Wait for an explicit start on arrival. Next round is itself the start gesture.
+  const [seconds, setSeconds] = useState<number | null>(index === 0 ? null : 3);
+  const visible = useSyncExternalStore(subscribeToVisibility, () => !document.hidden, () => false);
+  const running = active && visible;
+  const remaining = useRef(3000);
+  const board = useRef<HTMLDivElement>(null);
+  const ring = useRef<SVGCircleElement>(null);
+  const ready = seconds === null;
+  const recall = seconds === 0;
+
+  useEffect(() => {
+    if (ready || recall || !running) return;
+    const until = performance.now() + remaining.current;
+    const sweep = !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? ring.current?.animate(
+        [{ strokeDashoffset: 1 - remaining.current / 3000 }, { strokeDashoffset: 1 }],
+        { duration: remaining.current, fill: "forwards" },
+      ) : null;
+    let timer: number;
+    function tick() {
+      const left = Math.max(0, until - performance.now());
+      const count = Math.ceil(left / 1000);
+      setSeconds(count);
+      if (count) timer = window.setTimeout(tick, left - (count - 1) * 1000);
+    }
+    tick();
+    return () => {
+      window.clearTimeout(timer);
+      sweep?.cancel();
+      remaining.current = Math.max(0, until - performance.now());
+    };
+  }, [ready, recall, running]);
+
+  useEffect(() => {
+    if (!ready && running && !props.result && document.activeElement === document.body) {
+      board.current?.querySelector<HTMLElement>("[data-primary]")?.focus({ preventScroll: true });
+    }
+  }, [ready, recall, running, props.result]);
+
+  return (
+    <div ref={board}>
+      <span className="sr-only" role="status">
+        {ready ? "Start when ready." : recall ? "Your turn. Rotate from memory." :
+          "Remember the " + shape + " at " + target + " degrees."}
+      </span>
+      {recall ? <Dial {...props} /> : (
+        <div className={shared.canvas}>
+          {ready ? (
+            <>
+              <div className={styles.ready}>
+                <Eye happy={false} />
+                <strong>Memory Rotation</strong>
+                <span>5 rounds · 3 seconds to look</span>
+              </div>
+              <div className={styles.prompt}>
+                <button className={game.action} data-primary type="button" onClick={() => setSeconds(3)}>
+                  Show angle →
+                </button>
+              </div>
+            </>
+          ) : (
+            <div data-primary tabIndex={-1} className={styles.preview}>
+              <References shape={shape} color={color} target={target} />
+              <div className={styles.watch} style={{ color }} aria-hidden="true">
+                <Mark shape={shape} change={"rotate(" + target + "deg)"} />
+                <svg viewBox="0 0 100 100"><circle ref={ring} cx="50" cy="50" r="48" pathLength="1" /></svg>
+              </div>
+              <div className={styles.prompt}>Remember this angle <b role="timer">{seconds}s</b></div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Dial({ active, index, variant, result, submit, magnetic, streak, memory }: BoardProps<Result>) {
   const { shape, color, period } = rounds[index];
   const { target, start } = angles(index, variant);
   const [angle, setAngle] = useState(start);
@@ -221,14 +314,13 @@ function Dial({ active, index, variant, result, submit, magnetic, streak }: Boar
 
   const aligned = magnetic && !result && delta(target - angle, period) === 0;
   const reward = result ? streak : 0;
+  const keysId = memory ? "memory-keys" : "turn-keys";
   const value = ((angle % 360) + 360) % 360;
   return (
-    <div className={shared.canvas}>
-      <div className={styles.pattern} style={{ color }} aria-hidden="true">
-        {[0, 1, 2, 3].map(i => <Mark key={i} shape={shape} change={"rotate(" + target + "deg)"} />)}
-      </div>
+    <div className={shared.canvas} data-recall={memory}>
+      {(!memory || result) && <References shape={shape} color={color} target={target} />}
       <div ref={dial} className={styles.dial} data-streak={reward} data-aligned={aligned} role="slider" data-primary tabIndex={result ? -1 : 0}
-        aria-label="Rotate the orange shape" aria-describedby="turn-keys" aria-disabled={Boolean(result)}
+        aria-label="Rotate the orange shape" aria-describedby={keysId} aria-disabled={Boolean(result)}
         aria-valuemin={0} aria-valuemax={359} aria-valuenow={value} aria-valuetext={value + " degrees" + (aligned ? ", aligned" : "")}
         onPointerDown={grab} onPointerMove={move} onPointerUp={release} onPointerCancel={abandon}
         onLostPointerCapture={abandon} onKeyDown={keyDown} onContextMenu={event => event.preventDefault()}>
@@ -240,7 +332,7 @@ function Dial({ active, index, variant, result, submit, magnetic, streak }: Boar
         </span>
         <span className={styles.lens} aria-hidden="true">
           <Mark shape={shape} change={"rotate(var(--drag, " + angle + "deg))"} />
-          <Mark shape={shape} change={"rotate(" + target + "deg)"} />
+          {!memory && <Mark shape={shape} change={"rotate(" + target + "deg)"} />}
           <b>← Fine tune →</b>
         </span>
         {reward > 0 && <span className={styles.ripple} aria-hidden="true" />}
@@ -250,7 +342,7 @@ function Dial({ active, index, variant, result, submit, magnetic, streak }: Boar
           ))}
         </span>}
       </div>
-      <span className="sr-only" id="turn-keys">Drag around the dial or swipe across its center. Hold and slide sideways for fine control. Flick to spin and tap to stop. Use arrow keys for one degree, Shift for ten. Press Enter to lock in.</span>
+      <span className="sr-only" id={keysId}>Drag around the dial or swipe across its center. Hold and slide sideways for fine control. Flick to spin and tap to stop. Use arrow keys for one degree, Shift for ten. Press Enter to lock in.</span>
       {!result && (
         <div className={styles.controls}>
           <button type="button" aria-label="Rotate left one degree" onClick={() => nudge(-1)}>−1°</button>
@@ -263,6 +355,34 @@ function Dial({ active, index, variant, result, submit, magnetic, streak }: Boar
 }
 
 export function PerfectRotation({ active, search }: { active: boolean; search: string }) {
-  return <PrecisionGame<Result> active={active} search={search} mode="perfect-rotation" rounds={rounds}
-    Board={Dial} describe={result => result.error + "° off"} />;
+  const [memory, setMemory] = useState(() => new URLSearchParams(search).has("memory"));
+  const group = useRef<HTMLDivElement>(null);
+  const focusDifficulty = useRef(false);
+  function choose(next: boolean) {
+    if (next === memory) return;
+    focusDifficulty.current = true;
+    setMemory(next);
+  }
+  useLayoutEffect(() => {
+    if (!focusDifficulty.current) return;
+    focusDifficulty.current = false;
+    group.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
+  }, [memory]);
+  const difficulty = (
+    <div className={styles.difficulty} role="group" aria-label="Rotation difficulty">
+      <button type="button" aria-pressed={!memory} onClick={() => choose(false)}>Classic</button>
+      <button type="button" aria-pressed={memory} onClick={() => choose(true)}>Memory Rotation</button>
+    </div>
+  );
+  return (
+    <>
+      {[false, true].map(isMemory => (
+        <div ref={memory === isMemory ? group : null} key={String(isMemory)} hidden={memory !== isMemory}>
+          <PrecisionGame<Result> active={active && memory === isMemory} search={search}
+            mode={isMemory ? "memory-rotation" : "perfect-rotation"} rounds={rounds} difficulty={difficulty}
+            Board={isMemory ? MemoryRound : Dial} describe={result => result.error + "° off"} />
+        </div>
+      ))}
+    </>
+  );
 }
