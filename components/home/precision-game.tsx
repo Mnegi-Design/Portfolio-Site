@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType, 
 import { Confetti } from "./hue-hunt";
 import { Eye, Mark, PixelIntro, type Shape } from "./pixel-ui";
 import { ShareChallenge, pointsLabel, subscribeToBest } from "./share-challenge";
+import { targetSpeed } from "./rotation-motion";
 import game from "./hue-hunt.module.css";
 import pixel from "./pixel-perfect.module.css";
 import styles from "./precision-game.module.css";
@@ -12,12 +13,13 @@ const variants = {
   "snap-to-perfect": { title: "Snap to Perfect", param: "snap", subject: "patterns", finish: "Five snaps!" },
   "perfect-rotation": { title: "Perfect Rotation", param: "turn", subject: "rotations", finish: "Five turns!" },
   "memory-rotation": { title: "Memory Rotation", param: "memory", subject: "rotations from memory", finish: "From memory!" },
+  "moving-target": { title: "Moving Target", param: "moving", subject: "moving targets", finish: "Five targets!" },
 };
 
 export type BoardProps<Result> = {
   active: boolean;
   magnetic: boolean;
-  memory: boolean;
+  mode: keyof typeof variants;
   streak: number;
   index: number;
   variant: number;
@@ -53,13 +55,13 @@ export function PrecisionGame<Result extends { points: number }>({ active, searc
   difficulty?: ReactNode;
 }) {
   const { title, param, subject, finish } = variants[mode];
-  const memory = mode === "memory-rotation";
-  const parent = memory ? "perfect-rotation" : mode;
+  const variant = mode === "memory-rotation" || mode === "moving-target" ? mode : undefined;
+  const parent = mode === "snap-to-perfect" ? mode : "perfect-rotation";
   const challenge = parseChallenge(search, param, rounds.length);
   const bestKey = mode + ".best-score";
   const maxScore = 200 * rounds.length;
-  // Memory starts behind a ready screen, so its first angle can vary on every visit.
-  const [layout, setLayout] = useState(() => challenge?.layout ?? (memory ? randomVariant() : "A"));
+  // Modes with a ready screen can vary their first angle without changing server markup.
+  const [layout, setLayout] = useState(() => challenge?.layout ?? (variant ? randomVariant() : "A"));
   const [answers, setAnswers] = useState<Result[]>([]);
   const [index, setIndex] = useState(0);
   const [record, setRecord] = useState(false);
@@ -125,17 +127,20 @@ export function PrecisionGame<Result extends { points: number }>({ active, searc
 
   return (
     <section className={game.game + " " + pixel.game} aria-labelledby={mode + "-title"}>
-      <PixelIntro mode={parent} memory={memory} happy={complete || Boolean(result && result.points >= 170)}
+      <PixelIntro mode={parent} variant={variant} happy={complete || Boolean(result && result.points >= 170)}
         target={challenge && (complete ? "Target " + challenge.goal + " pts" : pointsLabel(challenge.goal, score, false, maxScore))}>
         {difficulty}
         <div className={game.controls}>
           <span className={game.best}>🏆 Best {Math.max(sessionBest, stored)} pts</span>
-          {rotation && !memory && !complete ? (
+          {mode === "perfect-rotation" && !complete ? (
             <button type="button" className={styles.magnet} role="switch" aria-checked={magnetic}
               title="Snap within 3° on slow drags" onClick={() => setMagnetic(!magnetic)}>
               Magnet <i aria-hidden="true" />
             </button>
-          ) : <span className={pixel.streak}>{record ? "New best!" : memory ? "3s · No magnet" : "200 pts per round"}</span>}
+          ) : <span className={pixel.streak}>
+            {record ? "New best!" : mode === "memory-rotation" ? "3s · No magnet" :
+              mode === "moving-target" && !complete ? targetSpeed(index) + "°/s · No magnet" : "200 pts per round"}
+          </span>}
         </div>
       </PixelIntro>
       <div className={game.play} ref={play}>
@@ -172,7 +177,7 @@ export function PrecisionGame<Result extends { points: number }>({ active, searc
             </div>
             <div className={styles.surface}>
               <Board key={index} active={active} index={index} variant={layout.charCodeAt(index) - 65}
-                magnetic={!memory && magnetic} memory={memory} streak={streak} result={result} submit={submit} />
+                magnetic={mode === "perfect-rotation" && magnetic} mode={mode} streak={streak} result={result} submit={submit} />
               {result && (
                 <div className={styles.feedback}>
                   <div role="status">

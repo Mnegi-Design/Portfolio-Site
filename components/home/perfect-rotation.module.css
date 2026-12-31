@@ -203,15 +203,19 @@
 
 .difficulty {
   grid-column: 1 / -1;
-  display: flex;
-  gap: .5rem;
-  font-size: .88rem;
+  display: grid;
+  grid-template-columns: .82fr 1.1fr 1fr;
+  width: min(100%, 24rem);
+  gap: .35rem;
+  font-size: clamp(.76rem, 2.9vw, .84rem);
   font-weight: 550;
   letter-spacing: -.02em;
 }
 .difficulty button {
   min-height: 2.75rem;
-  padding-inline: 1rem;
+  padding: .3rem .25rem;
+  line-height: 1.15;
+  text-wrap: balance;
   border: 1px solid #203d324d;
   border-radius: 2rem;
   touch-action: manipulation;
@@ -235,6 +239,7 @@
   width: 30cqw;
   margin-bottom: 1.5cqw;
 }
+.ready .targetArt { rotate: -8deg; filter: drop-shadow(0 3px 1px #203d3226); }
 .ready strong {
   font: italic 9cqw/1.05 Georgia, serif;
   letter-spacing: -.05em;
@@ -283,10 +288,14 @@
   stroke-dasharray: 1;
 }
 @media (max-width: 760px) {
-  .difficulty { justify-self: center; gap: .35rem; font-size: .82rem; }
-  .difficulty button { padding-inline: .86rem; }
+  .difficulty { width: 100%; }
 }
 @media (prefers-reduced-motion: no-preference) {
+  [data-hit="true"] .pattern svg { animation: slowCatch 780ms cubic-bezier(.2,.7,.25,1); }
+  @keyframes slowCatch {
+    from { rotate: var(--approach, 0deg); opacity: .5; }
+    to { rotate: 0deg; opacity: 1; }
+  }
   .difficulty button { transition: scale 120ms, background-color 160ms, color 160ms; }
   [data-recall="true"] .dial, [data-recall="true"] .pattern { animation: reveal 190ms var(--ease-out); }
   @keyframes reveal { from { opacity: 0; scale: .97; } }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from "react";
-import { attract, coast, delta, velocity, type Sample } from "./rotation-motion";
+import { attract, coast, delta, targetCourse, velocity, type Sample } from "./rotation-motion";
 import { Eye, Mark, type Shape } from "./pixel-ui";
 import { PrecisionGame, type BoardProps } from "./precision-game";
 import game from "./hue-hunt.module.css";
@@ -30,10 +30,10 @@ function angles(index: number, variant: number) {
   return { target, start: target + (variant % 2 ? -offset : offset) };
 }
 
-function measure(angle: number, target: number, period: number): Result {
+function measure(angle: number, target: number, period: number, tolerance = 0): Result {
   const correction = delta(target - angle, period);
   const error = Math.abs(correction);
-  return { correction, error, points: Math.max(0, 200 - error * 5) };
+  return { correction, error, points: Math.max(0, 200 - Math.max(0, error - tolerance) * 5) };
 }
 
 function subscribeToVisibility(update: () => void) {
@@ -41,10 +41,10 @@ function subscribeToVisibility(update: () => void) {
   return () => document.removeEventListener("visibilitychange", update);
 }
 
-function References({ shape, color, target }: { shape: Shape; color: string; target: number }) {
+function References({ shape, color, turn }: { shape: Shape; color: string; turn: string }) {
   return (
     <div className={styles.pattern} style={{ color }} aria-hidden="true">
-      {[0, 1, 2, 3].map(i => <Mark key={i} shape={shape} change={"rotate(" + target + "deg)"} />)}
+      {[0, 1, 2, 3].map(i => <Mark key={i} shape={shape} change={turn} />)}
     </div>
   );
 }
@@ -115,7 +115,7 @@ function MemoryRound(props: BoardProps<Result>) {
             </>
           ) : (
             <div data-primary tabIndex={-1} className={styles.preview}>
-              <References shape={shape} color={color} target={target} />
+              <References shape={shape} color={color} turn={"rotate(" + target + "deg)"} />
               <div className={styles.watch} style={{ color }} aria-hidden="true">
                 <Mark shape={shape} change={"rotate(" + target + "deg)"} />
                 <svg viewBox="0 0 100 100"><circle ref={ring} cx="50" cy="50" r="48" pathLength="1" /></svg>
@@ -129,13 +129,90 @@ function MemoryRound(props: BoardProps<Result>) {
   );
 }
 
-function Dial({ active, index, variant, result, submit, magnetic, streak, memory }: BoardProps<Result>) {
+function MovingRound(props: BoardProps<Result>) {
+  const [started, setStarted] = useState(props.index !== 0);
+  if (started) return <Dial {...props} />;
+  return (
+    <div className={shared.canvas}>
+      <div className={styles.ready}>
+        <svg className={styles.targetArt} viewBox="0 0 120 100" aria-hidden="true">
+          <circle cx="60" cy="50" r="43" fill="#f8e9ce" stroke="#fff" strokeWidth="4" />
+          <circle cx="60" cy="50" r="32" fill="none" stroke="#ee542c" strokeWidth="11" />
+          <circle cx="60" cy="50" r="13" fill="#ee542c" />
+          <g fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="4">
+            <path d="M12 38a50 50 0 0 1 34-35M5 26l6 14 14-7M108 62a50 50 0 0 1-34 35m41-23-6-14-14 7" />
+          </g>
+          <path d="M61 50 94 7l1 11 12 2Z" fill="#ffbe35" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" />
+        </svg>
+        <strong>Moving Target</strong>
+        <span>5 rounds · Faster every round</span>
+      </div>
+      <div className={styles.prompt}>
+        <button type="button" data-primary className={game.action} onClick={() => setStarted(true)}>Start tracking →</button>
+      </div>
+    </div>
+  );
+}
+
+function useMovingTarget(running: boolean, index: number, variant: number, target: number) {
+  const canvas = useRef<HTMLDivElement>(null);
+  const shown = useRef(target);
+  const elapsed = useRef(0);
+
+  useLayoutEffect(() => {
+    const node = canvas.current;
+    if (!running || !node) return;
+    const course = targetCourse(index, variant);
+    let frame = 0;
+    let previous: number | undefined;
+    let onscreen = false;
+    const draw = (now: number) => {
+      if (previous !== undefined) elapsed.current += now - previous;
+      previous = now;
+      const angle = target + course(elapsed.current);
+      // The four marks and the precision lens share this frame. Score what was painted.
+      shown.current = angle;
+      node.style.setProperty("--moving-angle", angle + "deg");
+      frame = requestAnimationFrame(draw);
+    };
+    function sync() {
+      cancelAnimationFrame(frame);
+      previous = undefined;
+      if (onscreen && !document.hidden) frame = requestAnimationFrame(draw);
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      onscreen = entry.isIntersecting;
+      sync();
+    });
+    observer.observe(node);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+      cancelAnimationFrame(frame);
+    };
+  }, [running, index, variant, target]);
+
+  return { canvas, shown, elapsed };
+}
+
+function Dial({ active, index, variant, result, submit, magnetic, streak, mode }: BoardProps<Result>) {
+  const memory = mode === "memory-rotation";
+  const moving = mode === "moving-target";
   const { shape, color, period } = rounds[index];
   const { target, start } = angles(index, variant);
+  const { canvas, shown, elapsed } = useMovingTarget(moving && active && !result, index, variant, target);
+  const turn = moving ? "rotate(var(--moving-angle, " + target + "deg))" : "rotate(" + target + "deg)";
   const [angle, setAngle] = useState(start);
   const drag = useRef<Drag | null>(null);
   const dial = useRef<HTMLDivElement>(null);
   const spin = useRef<{ frame: number; angle: number } | null>(null);
+
+  useEffect(() => {
+    if (moving && active && !result && document.activeElement === document.body) {
+      dial.current?.focus({ preventScroll: true });
+    }
+  }, [moving, active, result]);
 
   const clearDrag = useCallback(() => {
     window.clearTimeout(drag.current?.timer);
@@ -289,7 +366,28 @@ function Dial({ active, index, variant, result, submit, magnetic, streak, memory
   }
 
   function lock() {
-    if (active && !result && !drag.current) submit(measure(stop(), target, period));
+    if (!active || result || (drag.current && !moving)) return;
+    const held = drag.current;
+    const answer = held ? Math.round(held.angle) : stop();
+    if (held) {
+      cancel();
+      setAngle(answer);
+    }
+    const score = measure(answer, Math.round(shown.current), period, moving ? 2 : 0);
+    if (moving && score.points === 200) {
+      // Replay the last quarter-second in slow motion into the captured orientation.
+      const before = target + targetCourse(index, variant)(Math.max(0, elapsed.current - 250));
+      canvas.current?.style.setProperty("--approach", before - shown.current + "deg");
+    }
+    submit(score);
+  }
+
+  function lockWhileTurning(event: PointerEvent<HTMLButtonElement>) {
+    // A second touch doesn't generate a click while the first finger holds the dial.
+    if (moving && drag.current && event.pointerType === "touch" && !event.isPrimary) {
+      event.preventDefault();
+      lock();
+    }
   }
 
   function keyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -314,11 +412,11 @@ function Dial({ active, index, variant, result, submit, magnetic, streak, memory
 
   const aligned = magnetic && !result && delta(target - angle, period) === 0;
   const reward = result ? streak : 0;
-  const keysId = memory ? "memory-keys" : "turn-keys";
+  const keysId = mode + "-keys";
   const value = ((angle % 360) + 360) % 360;
   return (
-    <div className={shared.canvas} data-recall={memory}>
-      {(!memory || result) && <References shape={shape} color={color} target={target} />}
+    <div ref={canvas} className={shared.canvas} data-recall={memory} data-hit={moving && reward > 0}>
+      {(!memory || result) && <References shape={shape} color={color} turn={turn} />}
       <div ref={dial} className={styles.dial} data-streak={reward} data-aligned={aligned} role="slider" data-primary tabIndex={result ? -1 : 0}
         aria-label="Rotate the orange shape" aria-describedby={keysId} aria-disabled={Boolean(result)}
         aria-valuemin={0} aria-valuemax={359} aria-valuenow={value} aria-valuetext={value + " degrees" + (aligned ? ", aligned" : "")}
@@ -332,7 +430,7 @@ function Dial({ active, index, variant, result, submit, magnetic, streak, memory
         </span>
         <span className={styles.lens} aria-hidden="true">
           <Mark shape={shape} change={"rotate(var(--drag, " + angle + "deg))"} />
-          {!memory && <Mark shape={shape} change={"rotate(" + target + "deg)"} />}
+          {!memory && <Mark shape={shape} change={turn} />}
           <b>← Fine tune →</b>
         </span>
         {reward > 0 && <span className={styles.ripple} aria-hidden="true" />}
@@ -346,7 +444,7 @@ function Dial({ active, index, variant, result, submit, magnetic, streak, memory
       {!result && (
         <div className={styles.controls}>
           <button type="button" aria-label="Rotate left one degree" onClick={() => nudge(-1)}>−1°</button>
-          <button type="button" className={game.action} onClick={lock}>Lock in ✓</button>
+          <button type="button" className={game.action} onPointerDown={lockWhileTurning} onClick={lock}>Lock in ✓</button>
           <button type="button" aria-label="Rotate right one degree" onClick={() => nudge(1)}>+1°</button>
         </div>
       )}
@@ -354,33 +452,44 @@ function Dial({ active, index, variant, result, submit, magnetic, streak, memory
   );
 }
 
+const difficulties = [
+  { mode: "perfect-rotation", title: "Classic", Board: Dial },
+  { mode: "memory-rotation", title: "Memory Rotation", Board: MemoryRound },
+  { mode: "moving-target", title: "Moving Target", Board: MovingRound },
+] as const;
+type Difficulty = typeof difficulties[number]["mode"];
+
 export function PerfectRotation({ active, search }: { active: boolean; search: string }) {
-  const [memory, setMemory] = useState(() => new URLSearchParams(search).has("memory"));
+  const [selected, setSelected] = useState<Difficulty>(() => {
+    const params = new URLSearchParams(search);
+    return params.has("moving") ? "moving-target" : params.has("memory") ? "memory-rotation" : "perfect-rotation";
+  });
   const group = useRef<HTMLDivElement>(null);
   const focusDifficulty = useRef(false);
-  function choose(next: boolean) {
-    if (next === memory) return;
+  function choose(next: Difficulty) {
+    if (next === selected) return;
     focusDifficulty.current = true;
-    setMemory(next);
+    setSelected(next);
   }
   useLayoutEffect(() => {
     if (!focusDifficulty.current) return;
     focusDifficulty.current = false;
     group.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
-  }, [memory]);
+  }, [selected]);
   const difficulty = (
     <div className={styles.difficulty} role="group" aria-label="Rotation difficulty">
-      <button type="button" aria-pressed={!memory} onClick={() => choose(false)}>Classic</button>
-      <button type="button" aria-pressed={memory} onClick={() => choose(true)}>Memory Rotation</button>
+      {difficulties.map(({ mode, title }) => (
+        <button key={mode} type="button" aria-pressed={selected === mode} onClick={() => choose(mode)}>{title}</button>
+      ))}
     </div>
   );
   return (
     <>
-      {[false, true].map(isMemory => (
-        <div ref={memory === isMemory ? group : null} key={String(isMemory)} hidden={memory !== isMemory}>
-          <PrecisionGame<Result> active={active && memory === isMemory} search={search}
-            mode={isMemory ? "memory-rotation" : "perfect-rotation"} rounds={rounds} difficulty={difficulty}
-            Board={isMemory ? MemoryRound : Dial} describe={result => result.error + "° off"} />
+      {difficulties.map(({ mode, Board }) => (
+        <div ref={selected === mode ? group : null} key={mode} hidden={selected !== mode}>
+          <PrecisionGame<Result> active={active && selected === mode} search={search}
+            mode={mode} rounds={rounds} difficulty={difficulty}
+            Board={Board} describe={result => result.error + "° off"} />
         </div>
       ))}
     </>

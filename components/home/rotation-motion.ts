@@ -30,3 +30,42 @@ export function coast(speed: number) {
   // Integrate a quadratic falloff by elapsed time, independent of display refresh rate.
   return { duration, travel: (ms: number) => distance * (1 - (1 - Math.min(1, ms / duration)) ** 3) };
 }
+
+export function targetSpeed(index: number) {
+  return 24 + index * 10;
+}
+
+// Each round's existing challenge letter also determines its direction and turns.
+// Evaluate by elapsed time so a skipped frame doesn't change the course.
+export function targetCourse(index: number, variant: number) {
+  const speed = targetSpeed(index);
+  const ramp = .18;
+  const legs = Array.from({ length: 6 }, (_, i) => {
+    const duration = 2.6 + ((variant * 7 + index * 11 + i * i * 3 + i * 5) % 17) * .13 - index * .17;
+    const rate = (variant + i) % 2 ? speed : -speed;
+    return { duration, rate, distance: rate * (duration - ramp) };
+  });
+  const cycle = legs.reduce((sum, leg) => sum + leg.duration, 0);
+  const travel = legs.reduce((sum, leg) => sum + leg.distance, 0);
+
+  return (elapsedMs: number) => {
+    const seconds = elapsedMs / 1000;
+    // Derive both values from the same count. Floating-point modulo can otherwise
+    // repeat the previous cycle's distance for one frame at a boundary.
+    const completed = Math.floor(seconds / cycle);
+    let offset = completed * travel;
+    let t = Math.max(0, seconds - completed * cycle);
+    for (const { duration, rate, distance } of legs) {
+      if (t < duration) {
+        const left = duration - t;
+        // Integrate the speed ramps on both sides of a reversal.
+        if (t < ramp) return offset + rate * t * t / (2 * ramp);
+        if (left < ramp) return offset + distance - rate * left * left / (2 * ramp);
+        return offset + rate * (t - ramp / 2);
+      }
+      offset += distance;
+      t -= duration;
+    }
+    return offset;
+  };
+}
