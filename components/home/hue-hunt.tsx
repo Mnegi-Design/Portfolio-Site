@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type RefObject } from "react";
 import { ShareChallenge, pointsLabel, subscribeToBest, subscribeToChallenge } from "./share-challenge";
 import { recordResult } from "./designer-profile";
 import styles from "./hue-hunt.module.css";
@@ -130,6 +130,66 @@ function HueChallenge({ score, hits }: { score: number; hits: Hit[] }) {
   return <ShareChallenge title="Hue Hunt" text={text} href={`?beat=${score}#hue-hunt`} />;
 }
 
+export { rounds as hueRounds };
+
+export function HueBoard({ board, round, targets, variant, misses, found, solved, timedOut, showValues, pick, freeze, help = "hunt-keys" }: {
+  help?: string;
+  board: RefObject<HTMLDivElement | null>;
+  round: typeof rounds[number];
+  targets: number[];
+  variant: number;
+  misses: number[];
+  found: number[];
+  solved: boolean;
+  timedOut: boolean;
+  showValues: boolean;
+  pick: (index: number, pickedAt: number) => void;
+  freeze?: (time: number) => void;
+}) {
+  const [focusedTile, setFocusedTile] = useState(0);
+
+  function navigate(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    if (freeze && event.key.toLowerCase() === "f" && !event.ctrlKey && !event.metaKey && !event.altKey && !event.repeat) {
+      freeze(event.timeStamp);
+      return;
+    }
+    const offsets: Record<string, number> = {
+      ArrowLeft: -1, ArrowRight: 1, ArrowUp: -round.size, ArrowDown: round.size,
+    };
+    const offset = offsets[event.key];
+    if (!offset) return;
+    event.preventDefault();
+    const buttons = board.current?.querySelectorAll("button");
+    buttons?.[index + offset]?.focus();
+  }
+
+  return (
+    <div className={styles.board} ref={board} role="group" aria-label="Color tiles" aria-describedby={help}
+      style={{ gridTemplateColumns: `repeat(${round.size}, 1fr)` }}>
+      {Array.from({ length: round.size ** 2 }, (_, index) => {
+        const isTarget = targets.includes(index);
+        const color = round.colors[isTarget ? variant : 1 - variant];
+        const wrong = misses.includes(index);
+        const right = found.includes(index);
+        const revealed = timedOut && isTarget && !right;
+        const value = showValues ? `${lightness(color)}%` : "";
+        const label = wrong ? "Same shade" : right ? "Correct" : revealed ? "Odd tile" : value;
+        return (
+          <button type="button" key={index} className={styles.tile} style={{ backgroundColor: color }}
+            aria-label={`Tile ${index + 1} ${label}`.trim()} aria-disabled={wrong || right || solved || timedOut}
+            data-revealed={revealed}
+            tabIndex={focusedTile === index ? 0 : -1} data-correct={right} data-miss={wrong}
+            onFocus={() => setFocusedTile(index)} onKeyDown={event => navigate(event, index)}
+            onClick={event => pick(index, event.timeStamp)}>
+            {(wrong || right || showValues) && <span>{wrong ? "×" : right ? "✓" : value}</span>}
+            {right && <i className={styles.burst} aria-hidden="true" />}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function HueHunt({ active }: { active: boolean }) {
   const [palette, setPalette] = useState<string[]>([]);
   const [targets, setTargets] = useState<number[]>([]);
@@ -151,7 +211,6 @@ export function HueHunt({ active }: { active: boolean }) {
   const [freezeUntil, setFreezeUntil] = useState<number | null>(null);
   const [seconds, setSeconds] = useState(roundSeconds);
   const [showValues, setShowValues] = useState(false);
-  const [focusedTile, setFocusedTile] = useState(0);
   const playArea = useRef<HTMLDivElement>(null);
   const board = useRef<HTMLDivElement>(null);
   const replay = useRef<HTMLButtonElement>(null);
@@ -268,7 +327,6 @@ export function HueHunt({ active }: { active: boolean }) {
     setPalette([]);
     setHits([]);
     setNewBest(false);
-    setFocusedTile(0);
     startRound(0);
   }
 
@@ -285,21 +343,6 @@ export function HueHunt({ active }: { active: boolean }) {
     } else {
       setMisses([...misses, index]);
     }
-  }
-
-  function navigate(event: KeyboardEvent<HTMLButtonElement>, index: number) {
-    if (event.key.toLowerCase() === "f" && !event.ctrlKey && !event.metaKey && !event.altKey && !event.repeat) {
-      freeze(event.timeStamp);
-      return;
-    }
-    const offsets: Record<string, number> = {
-      ArrowLeft: -1, ArrowRight: 1, ArrowUp: -round.size, ArrowDown: round.size,
-    };
-    const offset = offsets[event.key];
-    if (!offset) return;
-    event.preventDefault();
-    const buttons = board.current?.querySelectorAll("button");
-    buttons?.[index + offset]?.focus();
   }
 
   let feedback = `${basePoints} pts + up to ${maxSpeedBonus} for speed.`;
@@ -402,29 +445,9 @@ export function HueHunt({ active }: { active: boolean }) {
             <HueChallenge score={score} hits={hits} />
           </div>
         ) : (
-          <div className={styles.board} ref={board} role="group" aria-label="Color tiles" aria-describedby="hunt-keys"
-            style={{ gridTemplateColumns: `repeat(${round.size}, 1fr)` }}>
-            {Array.from({ length: round.size ** 2 }, (_, index) => {
-              const isTarget = targets.includes(index);
-              const color = round.colors[isTarget ? variant : 1 - variant];
-              const wrong = misses.includes(index);
-              const right = found.includes(index);
-              const revealed = timedOut && isTarget && !right;
-              const value = showValues ? `${lightness(color)}%` : "";
-              const label = wrong ? "Same shade" : right ? "Correct" : revealed ? "Odd tile" : value;
-              return (
-                <button type="button" key={index} className={styles.tile} style={{ backgroundColor: color }}
-                  aria-label={`Tile ${index + 1} ${label}`.trim()} aria-disabled={wrong || right || solved || timedOut}
-                  data-revealed={revealed}
-                  tabIndex={focusedTile === index ? 0 : -1} data-correct={right} data-miss={wrong}
-                  onFocus={() => setFocusedTile(index)} onKeyDown={event => navigate(event, index)}
-                  onClick={event => pick(index, event.timeStamp)}>
-                  {(wrong || right || showValues) && <span>{wrong ? "×" : right ? "✓" : value}</span>}
-                  {right && <i className={styles.burst} aria-hidden="true" />}
-                </button>
-              );
-            })}
-          </div>
+          <HueBoard key={palette.length} board={board} round={round} targets={targets} variant={variant}
+            misses={misses} found={found} solved={solved} timedOut={timedOut} showValues={showValues}
+            pick={pick} freeze={freeze} />
         )}
         <p id="hunt-keys" className="sr-only">Use arrow keys to move and Enter to choose. Show lightness to compare percentages. Solve two rounds in a row without mistakes to unlock a three-second freeze. Press F to use it once.</p>
         <p id="hunt-feedback" className={styles.feedback} role="status" aria-atomic="true">

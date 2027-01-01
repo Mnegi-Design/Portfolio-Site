@@ -20,12 +20,12 @@
 .games, .anchor { scroll-margin-top: 1rem; }
 .modes {
   display: grid;
-  grid-template-columns: 28% 39% 33%;
+  grid-template-columns: 22% 32% 27% 19%;
   position: relative;
   isolation: isolate;
   background: #e7e5de;
   padding: 4px;
-  width: min(100%, 32rem);
+  width: min(100%, 39rem);
   margin: 0 0 1rem;
   border-radius: 99px;
   color: var(--forest);
@@ -34,18 +34,28 @@
   content: "";
   position: absolute;
   inset: 4px auto 4px 4px;
-  width: calc((100% - 8px) * .28);
+  width: calc((100% - 8px) * .22);
   background: var(--forest);
   border-radius: inherit;
   transition: left 300ms var(--ease-out), width 300ms var(--ease-out);
 }
 .modes[data-mode="gradient-shuffle"]::before {
-  left: calc(4px + (100% - 8px) * .28);
-  width: calc((100% - 8px) * .39);
+  left: calc(4px + (100% - 8px) * .22);
+  width: calc((100% - 8px) * .32);
 }
 .modes[data-mode="pixel-perfect"]::before {
-  left: calc(4px + (100% - 8px) * .67);
-  width: calc((100% - 8px) * .33);
+  left: calc(4px + (100% - 8px) * .54);
+  width: calc((100% - 8px) * .27);
+}
+.modes[data-mode="daily-challenge"]::before {
+  left: calc(4px + (100% - 8px) * .81);
+  width: calc((100% - 8px) * .19);
+}
+.dailyIcon {
+  width: 1.12em;
+  height: 1.12em;
+  border-radius: .25em;
+  background: linear-gradient(#ed6845 30%, transparent 30%), radial-gradient(circle at 50% 62%, #203d32 18%, #ffde83 20%);
 }
 .modes a {
   position: relative;
@@ -69,12 +79,12 @@
   border-radius: 50%;
   background: radial-gradient(circle, #203d32 22%, #fff 24% 38%, #ffbb39 41%);
 }
-@media (max-width: 520px) {
+@media (max-width: 615px) {
   .modes a { font-size: clamp(.75rem, 3.35vw, .9rem); padding-inline: .32rem; }
   .modes i { display: none; }
 }
 @media (max-width: 360px) {
-  .modes a { text-wrap: balance; padding-inline: .85rem; }
+  .modes a { text-wrap: balance; padding-inline: .14rem; }
 }
 .tilesIcon {
   background: conic-gradient(#ed9268 25%, #67b796 0 50%, #ffca50 0 75%, #ae8ae3 0);

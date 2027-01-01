@@ -5,6 +5,7 @@ import { useRef, useState, useSyncExternalStore, type CSSProperties, type MouseE
 import { HueHunt } from "./hue-hunt";
 import { GradientShuffle } from "./gradient-shuffle";
 import { PixelPerfect } from "./pixel-perfect";
+import { DailyChallenge } from "./daily-challenge";
 import { DesignerCard } from "./designer-card";
 import { pixelModes, switchMode } from "./pixel-ui";
 import styles from "./design-playground.module.css";
@@ -202,6 +203,7 @@ const modes = [
   { id: "hue-hunt", label: "Hue Hunt", icon: styles.tilesIcon, Game: HueHunt },
   { id: "gradient-shuffle", label: "Gradient Shuffle", icon: styles.gradientIcon, Game: GradientShuffle },
   { id: "pixel-perfect", label: "Pixel Perfect", icon: styles.pixelIcon, Game: PixelPerfect },
+  { id: "daily-challenge", label: "Daily", icon: styles.dailyIcon, Game: DailyChallenge },
 ];
 
 function Games({ paused }: { paused: boolean }) {

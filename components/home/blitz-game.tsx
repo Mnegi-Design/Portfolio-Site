@@ -69,17 +69,18 @@ function BlitzResults({ run, goal, replay }: { run: BlitzRun; goal?: number; rep
   );
 }
 
-export function BlitzGame<Result extends { error: number }>({ active, search, rounds, difficulty, Board }: {
+export function BlitzGame<Result extends { error: number }>({ active, search, rounds, difficulty, Board, daily }: {
   active: boolean;
   search: string;
   rounds: readonly { color: string }[];
-  difficulty: ReactNode;
+  difficulty?: ReactNode;
+  daily?: { seed: string; onFinish: (points: number) => void };
   Board: ComponentType<BoardProps<Result>>;
 }) {
   const challenge = blitzChallenge(search);
   const stored = useSyncExternalStore(subscribeToBest, readBest, () => 0);
   const visible = usePageVisible();
-  const [run, setRun] = useState<BlitzRun | null>(null);
+  const [run, setRun] = useState<BlitzRun | null>(() => daily ? startBlitz(daily.seed) : null);
   const [finished, setFinished] = useState(false);
   const [priorBest, setPriorBest] = useState(0);
   const [seconds, setSeconds] = useState(BLITZ_MS / 1000);
@@ -125,10 +126,14 @@ export function BlitzGame<Result extends { error: number }>({ active, search, ro
 
   useEffect(() => {
     if (!finished || !run) return;
+    if (daily) {
+      daily.onFinish(run.score);
+      return;
+    }
     recordResult("blitz", run.score);
     if (run.score <= readBest()) return;
     try { localStorage.setItem(bestKey, String(run.score)); } catch { /* Keep the session best. */ }
-  }, [finished, run]);
+  }, [daily, finished, run]);
 
   useLayoutEffect(() => {
     if (!active || !run) return;
@@ -152,6 +157,25 @@ export function BlitzGame<Result extends { error: number }>({ active, search, ro
     setRun(next);
   }
 
+  const arena = run && (
+    <div className={styles.live} data-urgent={seconds <= 5} data-hot={run.streak >= 2}>
+      <div className={game.stats}>
+        <span className={game.timer} role="timer" data-urgent={seconds <= 5}>{seconds}s</span>
+        <span key={run.streak} className={styles.combo}>{run.streak ? "🔥 " + run.streak + " · " + run.multiplier + "×" : "Round " + (run.turns + 1)}</span>
+        <span><span aria-hidden="true">★</span> {run.score} pts</span>
+      </div>
+      <div className={game.track} aria-hidden="true"><div ref={track} data-urgent={seconds <= 5} /></div>
+      <Board key={run.turns} {...blitzTurn(run, rounds.length)} mode="blitz" magnetic={false}
+        active={playing} streak={run.streak} submit={submit} />
+      <div className={styles.feedback} role="status">
+        <span key={run.turns}>{run.turns === 0 ? "Lock in to get the next angle" :
+          run.streak ? "Perfect! +" + run.award + " pts · +1s" : run.error + "° off · +" + run.award + " pts"}</span>
+      </div>
+    </div>
+  );
+
+  if (daily) return <div ref={area}>{arena}</div>;
+
   const record = finished && run && run.score > priorBest;
   return (
     <section className={game.game + " " + pixel.game} aria-labelledby="blitz-title">
@@ -166,22 +190,7 @@ export function BlitzGame<Result extends { error: number }>({ active, search, ro
       <div ref={area} className={game.play}>
         {!run ? <BlitzIntro start={start} /> : finished ? (
           <BlitzResults run={run} goal={challenge?.goal} replay={start} />
-        ) : (
-          <div className={styles.live} data-urgent={seconds <= 5} data-hot={run.streak >= 2}>
-            <div className={game.stats}>
-              <span className={game.timer} role="timer" data-urgent={seconds <= 5}>{seconds}s</span>
-              <span key={run.streak} className={styles.combo}>{run.streak ? "🔥 " + run.streak + " · " + run.multiplier + "×" : "Round " + (run.turns + 1)}</span>
-              <span><span aria-hidden="true">★</span> {run.score} pts</span>
-            </div>
-            <div className={game.track} aria-hidden="true"><div ref={track} data-urgent={seconds <= 5} /></div>
-            <Board key={run.turns} {...blitzTurn(run, rounds.length)} mode="blitz" magnetic={false}
-              active={playing} streak={run.streak} submit={submit} />
-            <div className={styles.feedback} role="status">
-              <span key={run.turns}>{run.turns === 0 ? "Lock in to get the next angle" :
-                run.streak ? "Perfect! +" + run.award + " pts · +1s" : run.error + "° off · +" + run.award + " pts"}</span>
-            </div>
-          </div>
-        )}
+        ) : arena}
       </div>
       {finished && !!run?.score && <Confetti colors={rounds.map(round => round.color)} />}
     </section>

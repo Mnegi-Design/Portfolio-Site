@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useId, useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { Mark } from "./pixel-ui";
 import { PrecisionGame, type BoardProps } from "./precision-game";
 import shared from "./precision-game.module.css";
@@ -42,7 +42,10 @@ function measure(drop: Point, target: Point, width: number): Result {
 
 const position = ({ x, y }: Point) => ({ left: x + "%", top: y + "%" });
 
+export { Board as SnapBoard, type Result as SnapResult };
+
 function Board({ active, index, variant, result, submit }: BoardProps<Result>) {
+  const keysId = useId();
   const { cells, gap, target, color, shape, size } = pattern(index, variant);
   const board = useRef<HTMLDivElement>(null);
   const piece = useRef<HTMLButtonElement>(null);
@@ -146,7 +149,7 @@ function Board({ active, index, variant, result, submit }: BoardProps<Result>) {
         </>
       )}
       <button type="button" className={styles.piece} data-primary ref={piece} style={{ color: accent }}
-        aria-label="Move the orange shape" aria-describedby="snap-keys" disabled={Boolean(result)}
+        aria-label="Move the orange shape" aria-describedby={keysId} disabled={Boolean(result)}
         onPointerDown={grab} onPointerMove={move} onPointerUp={drop}
         onLostPointerCapture={cancel} onPointerCancel={cancel} onContextMenu={e => e.preventDefault()}
         onKeyDown={nudge} onClick={event => {
@@ -160,7 +163,7 @@ function Board({ active, index, variant, result, submit }: BoardProps<Result>) {
           <path d="M12 2v20M2 12h20M9 5l3-3 3 3m-6 14 3 3 3-3M5 9l-3 3 3 3m14-6 3 3-3 3" />
         </svg>
       </button>
-      <span id="snap-keys" className="sr-only">Use arrow keys to move, Shift for larger steps, Enter to place or Escape to reset.</span>
+      <span id={keysId} className="sr-only">Use arrow keys to move, Shift for larger steps, Enter to place or Escape to reset.</span>
     </div>
   );
 }

@@ -7,7 +7,7 @@ import { recordResult } from "./designer-profile";
 import game from "./hue-hunt.module.css";
 import styles from "./gradient-shuffle.module.css";
 
-const scenes = [
+export const scenes = [
   { name: "Apricot dusk", colors: ["#543779", "#9A488D", "#D7567F", "#F78163", "#FFAC57", "#FFDD80"] },
   { name: "Glacier lake", colors: ["#163361", "#195581", "#1D7C99", "#229DA6", "#4DBEB1", "#8DD8B6", "#D7EFC4"] },
   { name: "Lilac haze", colors: ["#3C3A92", "#6050AD", "#805CC2", "#A16DCE", "#BE7CD1", "#D98DCA", "#F4A6C8", "#FFCBCE"] },
@@ -115,7 +115,8 @@ type Drag = {
   tile: HTMLButtonElement;
 };
 
-function Strips({ colors, order, solved, hint, swap }: {
+export function Strips({ colors, order, solved, hint, swap, help = "shuffle-help" }: {
+  help?: string;
   colors: string[];
   order: number[];
   solved: boolean;
@@ -190,7 +191,7 @@ function Strips({ colors, order, solved, hint, swap }: {
   }
 
   return (
-    <div className={styles.board} data-solved={solved} role="group" aria-label="Gradient colors" aria-describedby="shuffle-help">
+    <div className={styles.board} data-solved={solved} role="group" aria-label="Gradient colors" aria-describedby={help}>
       <span className={styles.lock} style={{ background: colors[0] }}><Lock /></span>
       <div className={styles.middle} style={{ "--count": order.length } as CSSProperties}>
         {order.map((color, index) => {

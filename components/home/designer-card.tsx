@@ -162,7 +162,7 @@ export function DesignerCard({ onOpenChange }: { onOpenChange: (open: boolean) =
       <div className={styles.caption}>
         <h3>Your designer <em>card.</em></h3>
         <p>{profile ? "Based on your best " + (profile.results.length === 1 ? "result so far." : "results across " + profile.results.length + " modes.") :
-          "Finish a game to discover your designer type."}</p>
+          "Finish a solo game to discover your designer type."}</p>
       </div>
       {profile ? (
         <button className={styles.reveal} type="button" aria-haspopup="dialog" onClick={() => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useId, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { attract, coast, delta, targetCourse, velocity, type Sample } from "./rotation-motion";
 import { Eye, Mark, type Shape } from "./pixel-ui";
 import { PrecisionGame, usePageVisible, type BoardProps } from "./precision-game";
@@ -45,12 +45,14 @@ function References({ shape, color, turn }: { shape: Shape; color: string; turn:
   );
 }
 
-function MemoryRound(props: BoardProps<Result>) {
+export { rounds as rotationRounds, type Result as RotationResult, Dial };
+
+export function MemoryRound(props: BoardProps<Result> & { autoStart?: boolean }) {
   const { active, index, variant } = props;
   const { shape, color } = rounds[index];
   const { target } = angles(index, variant);
   // Wait for an explicit start on arrival. Next round is itself the start gesture.
-  const [seconds, setSeconds] = useState<number | null>(index === 0 ? null : 3);
+  const [seconds, setSeconds] = useState<number | null>(index === 0 && !props.autoStart ? null : 3);
   const visible = usePageVisible();
   const running = active && visible;
   const remaining = useRef(3000);
@@ -409,7 +411,7 @@ function Dial({ active, index, variant, result, submit, magnetic, streak, mode }
 
   const aligned = magnetic && !result && delta(target - angle, period) === 0;
   const reward = result ? streak : 0;
-  const keysId = mode + "-keys";
+  const keysId = useId();
   const value = ((angle % 360) + 360) % 360;
   return (
     <div ref={canvas} className={shared.canvas} data-recall={memory} data-hit={moving && reward > 0}>

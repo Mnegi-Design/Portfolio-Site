@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useId, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { Confetti } from "./hue-hunt";
 import { ShareChallenge, pointsLabel, subscribeToBest, subscribeToChallenge } from "./share-challenge";
 import { recordResult } from "./designer-profile";
@@ -47,9 +47,12 @@ function bestScore() {
   } catch { return 0; }
 }
 
-function Puzzle({ index, target, phase, picked, choose }: {
+export { rounds as pixelRounds };
+
+export function Puzzle({ index, target, phase, picked, choose }: {
   index: number; target: number; phase: Phase; picked: number | null; choose: (cell: number) => void;
 }) {
+  const keysId = useId();
   const { size, color, shape, change } = rounds[index];
   const board = useRef<HTMLDivElement>(null);
   const lens = useRef<HTMLDivElement>(null);
@@ -115,9 +118,9 @@ function Puzzle({ index, target, phase, picked, choose }: {
 
   const cells = Array.from({ length: size ** 2 }, (_, i) => i);
   return (
-    <div className={styles.puzzle} ref={board} role="group" aria-label="Find the odd shape" aria-describedby="pixel-keys"
+    <div className={styles.puzzle} ref={board} role="group" aria-label="Find the odd shape" aria-describedby={keysId}
       style={{ "--size": size, color } as CSSProperties}>
-      <span className="sr-only" id="pixel-keys">Use the arrow keys to move and Enter to choose.</span>
+      <span className="sr-only" id={keysId}>Use the arrow keys to move and Enter to choose.</span>
       {cells.map(cell => {
         const found = cell === target && !live;
         const wrong = picked === cell && phase === "wrong";

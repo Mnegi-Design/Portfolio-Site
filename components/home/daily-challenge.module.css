@@ -1,0 +1,115 @@
+.daily {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  background: radial-gradient(#70598c21 1px, transparent 1.2px) center / 18px 18px, #eee8fa;
+}
+.intro { display: grid; gap: 1rem; justify-items: start; }
+.calendar { width: clamp(9rem, 14vw, 12rem); filter: drop-shadow(0 4px 3px #40345419); }
+.date, .count {
+  font-size: .86rem;
+  font-weight: 600;
+  letter-spacing: -.02em;
+}
+.date { color: var(--plum); }
+.intro h3 {
+  margin-top: .55rem;
+  font-size: clamp(3.05rem, 5.9vw, 6.15rem);
+  font-weight: 510;
+  line-height: .96;
+  letter-spacing: -.075em;
+}
+.intro em { display: block; }
+.intro p { max-width: 33ch; font-size: clamp(1rem, 1.4vw, 1.18rem); letter-spacing: -.025em; line-height: 1.45; }
+.badges { display: flex; gap: .4rem; flex-wrap: wrap; }
+.badges:empty { display: none; }
+.badges span {
+  padding: .39rem .7rem;
+  border-radius: .65rem;
+  font-size: .85rem;
+  font-weight: 580;
+  background: #ffdf91;
+}
+.ticket {
+  display: grid;
+  gap: .8rem;
+  padding: clamp(1rem, 2vw, 1.6rem);
+  border-radius: 1.35rem;
+  background: #fffdf6;
+  box-shadow: 0 4px #d2c6e5, 0 12px 26px #40345412;
+}
+.daily h4 { font-size: 1.8rem; font-weight: 550; line-height: 1.1; letter-spacing: -.055em; }
+.ticket h4 { text-align: center; outline: none; }
+.ticket h4 span {
+  display: block;
+  color: var(--plum);
+  margin-top: .26rem;
+  font-size: 1rem;
+  letter-spacing: -.025em;
+}
+.ticket ol {
+  display: grid;
+  gap: .48rem;
+  padding: .85rem 0;
+  border-block: 1px dashed #203d324d;
+}
+.ticket li { display: flex; gap: .55rem; align-items: center; font-size: .97rem; font-weight: 490; letter-spacing: -.025em; }
+.ticket i { width: .8rem; aspect-ratio: 1; border-radius: 35%; rotate: -9deg; }
+.ticket b { margin-left: auto; color: #536358; font-size: .87rem; font-weight: 550; }
+.ticket small, .ticket .today { text-align: center; font-size: .81rem; }
+.ticket .today { text-decoration: underline; text-underline-offset: .22em; padding: .7rem; }
+.count { display: flex; justify-content: space-between; }
+.progress { display: flex; gap: .25rem; margin: .5rem 0 .9rem; }
+.progress i { flex: 1; background: #203d321a; border-radius: 1rem; height: .35rem; }
+.stage { scroll-margin: .6rem; }
+.stage > p { font-size: .94rem; line-height: 1.35; letter-spacing: -.02em; margin: .42rem 0 .88rem; min-height: 2.7em; }
+.response {
+  margin-top: .85rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.85rem;
+  gap: .35rem;
+  font-size: .9rem;
+  line-height: 1.25;
+  letter-spacing: -.025em;
+}
+.response > :only-child { margin: auto; }
+.response b { font-weight: 630; white-space: nowrap; }
+.response button { flex-shrink: 0; }
+.response:empty { visibility: hidden; }
+.daily button:not([role="slider"]):focus-visible { outline: 2px solid var(--forest); outline-offset: 1px; }
+
+@media (max-width: 760px) {
+  .daily { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1.2rem clamp(.75rem, 4vw, 1.5rem); }
+  .intro {
+    justify-self: center;
+    width: min(100%, 23rem);
+    grid-template-columns: 1fr auto;
+    gap: .6rem .1rem;
+    align-items: center;
+  }
+  .calendar { grid-area: 1 / 2; width: clamp(4.25rem, 22vw, 6.5rem); }
+  .intro h3 { font-size: clamp(1.85rem, 8vw, 2.8rem); margin-top: .26rem; }
+  .date { font-size: .75rem; }
+  .intro p, .badges { grid-column: 1 / -1; font-size: .89rem; max-width: none; }
+  .daily[data-playing="true"] .intro { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .daily h4 { font-size: 1.5rem; }
+  .ticket { gap: .66rem; }
+  .ticket li { font-size: .89rem; }
+  .stage > p { font-size: .87rem; }
+  .response { font-size: .81rem; }
+  .response button { padding-inline: .8rem; }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  .daily { padding-block: .8rem; gap: .72rem; }
+  .progress { margin: .35rem 0 .55rem; }
+  .stage > p { margin: .3rem 0 .6rem; }
+  .ticket ol { padding-block: .6rem; gap: .23rem; }
+  .ticket { padding: .78rem; }
+  .ticket[data-complete="false"] > button:first-of-type { grid-row: 1; }
+  .badges span { padding: .35rem .55rem; font-size: .78rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stage, .ticket { animation: arrive 185ms var(--ease-out); }
+  .response span { animation: arrive 160ms var(--ease-out); }
+  @keyframes arrive { from { opacity: .45; transform: translateY(.32rem); } }
+}
