@@ -47,3 +47,18 @@ test("standalone and malformed links cannot set a challenge goal", () => {
     assert.equal(blitzChallenge(link), null);
   }
 });
+
+test("daily Blitz gives partial credit and caps the stage at 200 without changing solo combos", () => {
+  let daily = startBlitz("z120ab");
+  let solo = daily;
+  for (const [index, error] of [18, 9, 2, 0, 1, 0].entries()) {
+    daily = scoreBlitz(daily, error, true);
+    solo = scoreBlitz(solo, error);
+    assert.equal(daily.score, [0, 15, 65, 115, 165, 200][index]);
+    assert.equal(daily.multiplier, 1);
+    assert.deepEqual(blitzTurn(daily, 5), blitzTurn(solo, 5));
+  }
+  assert.equal(daily.award, 35);
+  assert.ok(solo.score > 1000);
+  assert.equal(scoreBlitz(daily, 0, true).score, 200);
+});

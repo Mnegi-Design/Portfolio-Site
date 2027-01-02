@@ -74,7 +74,7 @@ export function BlitzGame<Result extends { error: number }>({ active, search, ro
   search: string;
   rounds: readonly { color: string }[];
   difficulty?: ReactNode;
-  daily?: { seed: string; onFinish: (points: number) => void };
+  daily?: { seed: string; freeze?: () => void; onFinish: (points: number) => void };
   Board: ComponentType<BoardProps<Result>>;
 }) {
   const challenge = blitzChallenge(search);
@@ -88,6 +88,19 @@ export function BlitzGame<Result extends { error: number }>({ active, search, ro
   const track = useRef<HTMLDivElement>(null);
   const remaining = useRef(BLITZ_MS);
   const deadline = useRef(0);
+  const frozenUntil = useRef(0);
+  const frozenRemaining = useRef(0);
+  const [frozen, setFrozen] = useState(0);
+
+  function freeze() {
+    const now = performance.now();
+    if (!playing || !daily?.freeze || now >= deadline.current || frozenUntil.current > now) return;
+    frozenUntil.current = now + 5000;
+    deadline.current += 5000;
+    setFrozen(5);
+    daily.freeze();
+  }
+
   const playing = active && visible && !!run && !finished;
   const best = Math.max(priorBest, stored, finished && run ? run.score : 0);
 
@@ -103,11 +116,20 @@ export function BlitzGame<Result extends { error: number }>({ active, search, ro
   // A single deadline spans all turns. Redrawing a shape never resets the clock.
   useLayoutEffect(() => {
     if (!playing) return;
-    deadline.current = performance.now() + remaining.current;
+    const start = performance.now();
+    deadline.current = start + remaining.current;
+    frozenUntil.current = start + frozenRemaining.current;
+    let lastFreeze = -1;
     let frame: number;
     let lastSecond = -1;
     function tick() {
-      const left = Math.max(0, deadline.current - performance.now());
+      const now = performance.now();
+      const pause = Math.ceil(Math.max(0, frozenUntil.current - now) / 1000);
+      if (pause !== lastFreeze) {
+        lastFreeze = pause;
+        setFrozen(pause);
+      }
+      const left = Math.max(0, deadline.current - Math.max(now, frozenUntil.current));
       const nextSecond = Math.ceil(left / 1000);
       if (nextSecond !== lastSecond) {
         lastSecond = nextSecond;
@@ -120,7 +142,9 @@ export function BlitzGame<Result extends { error: number }>({ active, search, ro
     frame = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(frame);
-      remaining.current = Math.max(0, deadline.current - performance.now());
+      const now = performance.now();
+      frozenRemaining.current = Math.max(0, frozenUntil.current - now);
+      remaining.current = Math.max(0, deadline.current - now);
     };
   }, [playing]);
 
@@ -152,7 +176,8 @@ export function BlitzGame<Result extends { error: number }>({ active, search, ro
       setFinished(true);
       return;
     }
-    const next = scoreBlitz(run, answer.error);
+    const next = scoreBlitz(run, answer.error, !!daily);
+    if (daily && next.score === 200) setFinished(true);
     if (next.streak) deadline.current += 1000;
     setRun(next);
   }
@@ -161,8 +186,8 @@ export function BlitzGame<Result extends { error: number }>({ active, search, ro
     <div className={styles.live} data-urgent={seconds <= 5} data-hot={run.streak >= 2}>
       <div className={game.stats}>
         <span className={game.timer} role="timer" data-urgent={seconds <= 5}>{seconds}s</span>
-        <span key={run.streak} className={styles.combo}>{run.streak ? "🔥 " + run.streak + " · " + run.multiplier + "×" : "Round " + (run.turns + 1)}</span>
-        <span><span aria-hidden="true">★</span> {run.score} pts</span>
+        <span key={run.streak} className={styles.combo}>{run.streak ? "🔥 " + run.streak + (daily ? " in a row" : " · " + run.multiplier + "×") : "Round " + (run.turns + 1)}</span>
+        <span><span aria-hidden="true">★</span> {run.score}{daily ? " / 200" : " pts"}</span>
       </div>
       <div className={game.track} aria-hidden="true"><div ref={track} data-urgent={seconds <= 5} /></div>
       <Board key={run.turns} {...blitzTurn(run, rounds.length)} mode="blitz" magnetic={false}
@@ -171,6 +196,11 @@ export function BlitzGame<Result extends { error: number }>({ active, search, ro
         <span key={run.turns}>{run.turns === 0 ? "Lock in to get the next angle" :
           run.streak ? "Perfect! +" + run.award + " pts · +1s" : run.error + "° off · +" + run.award + " pts"}</span>
       </div>
+      {daily && (daily.freeze || frozen > 0) && (
+        <button type="button" disabled={frozen > 0} onClick={freeze} className={game.action + " " + styles.freeze}>
+          {frozen ? "❄ Frozen · " + frozen + "s" : "❄ Time Freeze · 5s"}
+        </button>
+      )}
     </div>
   );
 

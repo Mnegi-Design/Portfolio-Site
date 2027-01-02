@@ -10,7 +10,9 @@ export function dailyChallenge(search: string, today: string) {
   const score = params.get("score");
   if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day) || day > today ||
     !Number.isFinite(Date.parse(day)) || utcDay(Date.parse(day)) !== day) return null;
-  return { day, goal: score && /^\d{1,15}$/.test(score) ? Number(score) : undefined };
+  const current = params.get("v") === "2";
+  const goal = score && /^\d{1,15}$/.test(score) && (!current || Number(score) <= maxDailyScore) ? Number(score) : undefined;
+  return current ? { day, goal, current } : { day, goal };
 }
 
 // The date fixes every draw, including a separate seed for the endless Blitz sequence.
@@ -73,4 +75,30 @@ export function finishDaily(previous: DailyRecord | null, day: string, score: nu
   if (day !== today) return previous;
   if (previous?.day === day) return { ...previous, best: Math.max(previous.best, score) };
   return { day, best: score, streak: dailyStreak(previous, today) + 1 };
+}
+
+export const maxDailyScore = 200 + 220 + 6 * 240;
+
+export function dailyResult(scores: number[]) {
+  let chain = 0;
+  let longest = 0;
+  let perfect = 0;
+  let total = 0;
+  const awards = scores.map(base => {
+    if (base === 200) perfect++;
+    chain = base === 200 ? chain + 1 : 0;
+    longest = Math.max(longest, chain);
+    const points = base + (chain >= 3 ? 40 : chain === 2 ? 20 : 0);
+    total += points;
+    return points;
+  });
+  const title = perfect === 8 ? "Perfect Prism" : longest >= 4 ? "Streak Star" :
+    perfect >= 3 ? "Sharp Eye" : total >= 800 ? "Pixel Scout" : "Trailblazer";
+  return { awards, total, perfect, longest, chain, title };
+}
+
+export type Power = "eye" | "retry" | "magnet" | "freeze";
+export const charges = 3;
+export function canSpend(used: Power[], power: Power) {
+  return used.length < charges && !used.includes(power);
 }

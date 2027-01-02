@@ -2,27 +2,20 @@
 
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { BlitzGame } from "./blitz-game";
-import { dailyChallenge, dailyPuzzles, dailyStreak, dayMs, finishDaily, parseRecord, shuffleOrder, shufflePoints, utcDay } from "./daily-rules";
+import { Journey } from "./daily-journey";
+import { DailyCard } from "./daily-card";
+import { stages } from "./daily-stages";
+import { canSpend, charges, dailyResult, maxDailyScore, type Power, dailyChallenge, dailyPuzzles, dailyStreak, dayMs, finishDaily, parseRecord, shuffleOrder, shufflePoints, utcDay } from "./daily-rules";
 import { scenes, Strips } from "./gradient-shuffle";
 import { Confetti, HueBoard, hueRounds } from "./hue-hunt";
 import { Dial, MemoryRound, rotationRounds, type RotationResult } from "./perfect-rotation";
 import { Puzzle, pixelRounds } from "./pixel-perfect";
-import { ShareChallenge, pointsLabel, subscribeToChallenge } from "./share-challenge";
+import { pointsLabel, subscribeToChallenge } from "./share-challenge";
 import { SnapBoard, type SnapResult } from "./snap-to-perfect";
 import game from "./hue-hunt.module.css";
 import styles from "./daily-challenge.module.css";
 
-const stages = [
-  { name: "Hue Hunt", color: "#f46845", help: "Pick the odd shade. One guess!" },
-  { name: "Gradient Shuffle", color: "#ef9943", help: "Drag or tap two shades to swap. Blend the gradient in as few moves as possible." },
-  { name: "Pixel Perfect", color: "#eab739", help: "Spot the odd shape. Hold to zoom, tap once to choose." },
-  { name: "Snap to Perfect", color: "#79b765", help: "Drag the orange shape into the gap and release." },
-  { name: "Perfect Rotation", color: "#219786", help: "Turn the orange shape to match the others, then lock it in." },
-  { name: "Memory Rotation", color: "#488adf", help: "Study the angle for 3 seconds, then match it from memory." },
-  { name: "Moving Target", color: "#8767d7", help: "Follow the moving shapes and lock in when they line up." },
-  { name: "Blitz", color: "#cf5392", help: "Match as many angles as you can in 30s. Within 2° earns an extra second!" },
-];
-const recordKey = "design-playground.daily";
+const recordKey = "design-playground.daily.v2";
 const todayUTC = () => utcDay(Date.now());
 
 function subscribeToDay(update: () => void) {
@@ -41,7 +34,13 @@ function subscribeToDay(update: () => void) {
 }
 
 function readRecord() {
-  try { return parseRecord(localStorage.getItem(recordKey)); } catch { return null; }
+  try {
+    const current = parseRecord(localStorage.getItem(recordKey));
+    if (current) return current;
+    // Keep consecutive days from the original uncapped scoring system.
+    const prior = parseRecord(localStorage.getItem("design-playground.daily"));
+    return prior && { ...prior, best: -1 };
+  } catch { return null; }
 }
 
 function Calendar({ day }: { day: string }) {
@@ -68,10 +67,12 @@ function Calendar({ day }: { day: string }) {
 
 type Answer = { points: number; note: string; picked?: number; snap?: SnapResult; turn?: RotationResult };
 
-function Stage({ active, step, puzzles, next }: {
+function Stage({ active, step, puzzles, next, scores, used, spend }: {
+  scores: number[]; used: Power[]; spend: (power: Power) => void;
   active: boolean; step: number; puzzles: ReturnType<typeof dailyPuzzles>; next: (points: number) => void;
 }) {
   const [answer, setAnswer] = useState<Answer>();
+  const [assist, setAssist] = useState<Power>();
   const [values, setValues] = useState(false);
   const [moves, setMoves] = useState(0);
   const { colors } = scenes[puzzles.scene];
@@ -88,14 +89,22 @@ function Stage({ active, step, puzzles, next }: {
     if (area.offsetHeight <= window.innerHeight) area.scrollIntoView({ block: "nearest" });
   }, [answer]);
 
+  function resolve(value: Answer) {
+    setAnswer(value);
+    if (value.points === 200 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      navigator.vibrate?.(scores.at(-1) === 200 ? [12, 35, 12] : 12);
+    }
+  }
+
   function swap(a: number, b: number) {
     if (answer) return;
     const sorted = [...order];
     [sorted[a], sorted[b]] = [sorted[b], sorted[a]];
+    setAssist(undefined);
     setOrder(sorted);
     setMoves(moves + 1);
     if (sorted.every((value, i) => value === i + 1)) {
-      setAnswer({ points: shufflePoints(order.length, moves + 1), note: moves + 1 + " moves" });
+      resolve({ points: shufflePoints(order.length, moves + 1), note: moves + 1 + " moves" });
     }
   }
 
@@ -103,14 +112,28 @@ function Stage({ active, step, puzzles, next }: {
     if (answer) return;
     const correct = picked === (step === 0 ? puzzles.hueTile : puzzles.pixelTile);
     const clue = step === 0 ? "Same shade" : pixelRounds[puzzles.pixel].clue;
-    setAnswer({ picked, points: correct ? 200 : 0, note: correct ? "Sharp eye!" : clue });
+    resolve({ picked, points: correct ? 200 : 0, note: correct ? "Sharp eye!" : clue });
   }
 
   function rotate(turn: RotationResult) {
-    setAnswer({ turn, points: turn.points, note: turn.points === 200 ? "Perfect!" : turn.error + "° off" });
+    resolve({ turn, points: turn.points, note: turn.points === 200 ? "Perfect!" : turn.error + "° off" });
   }
 
-  const common = { active, magnetic: false, streak: answer?.points === 200 ? 1 : 0 };
+  const result = dailyResult(answer ? [...scores, answer.points] : scores);
+  const award = result.awards[step];
+  const common = { active, magnetic: assist === "magnet", streak: answer ? result.chain : 0 };
+  const first = order.findIndex((value, i) => value !== i + 1);
+  const hint = assist === "eye" && first >= 0 ? [first, order.indexOf(first + 1)] : null;
+  const row = 1 + (step === 0 ? Math.floor(puzzles.hueTile / hueRounds[puzzles.hue].size)
+    : Math.floor(puzzles.pixelTile / pixelRounds[puzzles.pixel].size));
+  const power = step <= 2 ? "eye" : step <= 5 ? "magnet" : undefined;
+  function activate(power: Power) {
+    if (!canSpend(used, power)) return;
+    spend(power);
+    setAssist(power);
+  }
+  const hintText = assist === "eye" ? (step === 1 ? "Swap the two outlined shades." : "Look in row " + row + " from the top.") :
+    assist === "magnet" ? (step === 3 ? "Drop close to the gap to snap into place." : "Drag slowly within 3° to snap to the angle.") : null;
   const rotation = { ...common, result: answer?.turn, submit: rotate };
   const right = answer?.points === 200;
   const upcoming = step === 4 ? "Show angle · 3s" : step === 6 ? "Start Blitz · 30s" : "Next";
@@ -118,32 +141,55 @@ function Stage({ active, step, puzzles, next }: {
   return (
     <div ref={surface} className={styles.stage}>
       <h4>{stages[step].name}</h4>
-      <p id="daily-help">{stages[step].help}</p>
+      <p id="daily-help" aria-live="polite">{!answer && hintText ? hintText : stages[step].help}</p>
       {step === 0 && <HueBoard board={board} help="daily-help" round={hueRounds[puzzles.hue]} variant={puzzles.variant}
         targets={[puzzles.hueTile]} misses={answer?.picked !== undefined && !right ? [answer.picked] : []}
         found={right ? [puzzles.hueTile] : []} solved={right} timedOut={!!answer && !right} showValues={values} pick={choose} />}
-      {step === 1 && <Strips colors={colors} order={order} solved={!!answer} swap={swap} hint={null} help="daily-help" />}
+      {step === 1 && <Strips colors={colors} order={order} solved={!!answer} swap={swap} hint={hint} help="daily-help" />}
       {step === 2 && <Puzzle index={puzzles.pixel} target={puzzles.pixelTile} picked={answer?.picked ?? null}
         phase={!answer ? "playing" : right ? "right" : "wrong"} choose={choose} />}
       {step === 3 && <SnapBoard {...common} {...puzzles.snap} mode="snap-to-perfect" result={answer?.snap}
-        submit={snap => setAnswer({ snap, points: snap.points, note: snap.pixels.toFixed(1) + " px off" })} />}
+        submit={snap => resolve({ snap, points: snap.points, note: snap.pixels.toFixed(1) + " px off" })} />}
       {step === 4 && <Dial {...rotation} {...puzzles.classic} mode="perfect-rotation" />}
       {step === 5 && <MemoryRound {...rotation} {...puzzles.memory} mode="memory-rotation" autoStart />}
       {step === 6 && <Dial {...rotation} {...puzzles.moving} mode="moving-target" />}
       {step === 7 && <BlitzGame active={active} search="" rounds={rotationRounds} Board={Dial}
-        daily={{ seed: puzzles.blitz, onFinish: next }} />}
-      {step < 7 && <div className={styles.response}>
-        {answer ? <>
-          <span role="status">{answer.note} · <b>+{answer.points} pts</b></span>
+        daily={{ seed: puzzles.blitz, onFinish: next, freeze: canSpend(used, "freeze") ? () => spend("freeze") : undefined }} />}
+      {step < 7 && (answer ? <div className={styles.response}>
+        <span role="status" className={styles.feedback} data-perfect={right}>
+          {right ? "★ Perfect" : answer.note} · <b>+{award} pts</b>
+          {result.chain > 1 && <strong>🔥 {result.chain} perfect · {award / 200}×</strong>}
+        </span>
+        <div className={styles.actions}>
+          {!right && canSpend(used, "retry") &&
+            <button type="button" className={styles.power} onClick={() => spend("retry")}>↻ Second Chance</button>}
           <button ref={advance} type="button" className={game.action} onClick={() => next(answer.points)}>{upcoming} →</button>
-        </> : step === 0 ? (
-          <button type="button" className={game.action} aria-pressed={values} onClick={() => setValues(!values)}>Show lightness</button>
-        ) : step === 1 ? (
-          <span role="status">{moves} moves · Aim for {order.length - 1}</span>
-        ) : null}
-      </div>}
+        </div>
+      </div> : <div className={styles.actions}>
+        {step === 0 && <button type="button" className={game.action} aria-pressed={values}
+          onClick={() => setValues(!values)}>Lightness</button>}
+        {step === 1 && <span role="status">{moves} moves · Aim for {order.length - 1}</span>}
+        {power && canSpend(used, power) && <button type="button" className={styles.power}
+          onClick={() => activate(power)}>{power === "eye" ? "◉ Eagle Eye" : "∩ Magnetic Touch"}</button>}
+        {assist && <span role="status">{assist === "eye" ? "◉ Hint active" : "∩ Magnet on"}</span>}
+        {step === 6 && <span>Lock within 2° for a perfect hit.</span>}
+      </div>)}
     </div>
   );
+}
+
+function Rules() {
+  return <details className={styles.rules}>
+    <summary>Powers &amp; scoring</summary>
+    <p>Spend three charges per run. Each power works once.</p>
+    <ul>
+      <li><b>Eagle Eye</b> hints at a row or a gradient swap.</li>
+      <li><b>Magnetic Touch</b> helps with a drop or a slow turn before Moving Target.</li>
+      <li><b>Second Chance</b> retries one imperfect stage before Blitz. Only the retry counts.</li>
+      <li><b>Time Freeze</b> stops the Blitz clock for 5 seconds.</li>
+    </ul>
+    <p>Each stage is worth up to 200. Score 200 twice in a row for 1.1×, then 1.2× for each perfect stage after that. A miss resets the streak. Maximum {maxDailyScore} points.</p>
+  </details>;
 }
 
 export function DailyChallenge({ active }: { active: boolean }) {
@@ -157,6 +203,9 @@ export function DailyChallenge({ active }: { active: boolean }) {
 function DailyRun({ today, active, challenge }: {
   today: string; active: boolean; challenge: ReturnType<typeof dailyChallenge>;
 }) {
+  const mapButton = useRef<HTMLButtonElement>(null);
+  const [used, setUsed] = useState<Power[]>([]);
+  const [mapOpen, setMapOpen] = useState(false);
   const [record, setRecord] = useState(readRecord);
   const [run, setRun] = useState<{ day: string; scores: number[] }>();
   const summary = useRef<HTMLHeadingElement>(null);
@@ -166,10 +215,11 @@ function DailyRun({ today, active, challenge }: {
   const step = scores.length;
   const complete = step === stages.length;
   const playing = !!run && !complete;
-  const score = scores.reduce((sum, points) => sum + points, 0);
+  const { total: score, chain, title, awards } = dailyResult(scores);
   const streak = dailyStreak(record, today);
-  const goal = challenge?.goal;
-  const best = record?.day === day ? record.best : undefined;
+  const legacy = challenge?.goal !== undefined && !challenge.current;
+  const goal = legacy ? undefined : challenge?.goal;
+  const best = record?.day === day && record.best >= 0 ? record.best : undefined;
   const archive = day !== today;
 
   useLayoutEffect(() => {
@@ -179,10 +229,21 @@ function DailyRun({ today, active, challenge }: {
     }
   }, [complete]);
 
+  function start() {
+    setUsed([]);
+    setMapOpen(false);
+    setRun({ day, scores: [] });
+  }
+
+  function spend(power: Power) {
+    setUsed(previous => canSpend(previous, power) ? [...previous, power] : previous);
+  }
+
   function next(points: number) {
-    setRun({ day, scores: [...scores, points] });
-    if (step + 1 !== stages.length) return;
-    const updated = finishDaily(readRecord() ?? record, day, score + points, todayUTC());
+    const completed = [...scores, points];
+    setRun({ day, scores: completed });
+    if (step + 1 !== stages.length || day !== todayUTC()) return;
+    const updated = finishDaily(readRecord() ?? record, day, dailyResult(completed).total, day);
     if (!updated || updated.day !== day) return;
     setRecord(updated);
     try { localStorage.setItem(recordKey, JSON.stringify(updated)); } catch { /* Keep it for this visit. */ }
@@ -192,56 +253,68 @@ function DailyRun({ today, active, challenge }: {
     const url = new URL(location.href);
     url.searchParams.delete("daily");
     url.searchParams.delete("score");
+    url.searchParams.delete("v");
     history.replaceState(history.state, "", url);
     setRun(undefined);
     window.dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
   }
 
-  const text = [
-    "☀️ Designer’s Daily · " + date,
-    score + " pts across 8 games" + (archive || !streak ? "" : " · 🔥 " + streak + "-day streak"),
-    "Can you beat my score on the same puzzles?",
-  ].join("\n");
-
   return (
     <section className={game.game + " " + styles.daily} aria-labelledby="daily-title" data-playing={playing}>
       <div className={styles.intro}>
-        <Calendar day={day} />
+        {!playing && <Calendar day={day} />}
         <div>
           <span className={styles.date}>{date} · {archive ? "Replay" : "Daily challenge"}</span>
           <h3 id="daily-title">Designer’s <em>daily.</em></h3>
         </div>
-        <p>{complete ? "All eight down! Challenge a friend to beat your score on the same puzzles." :
-          "Eight games, one score. Earn up to 200 points per stage, then add every point from Blitz."}</p>
+        {playing ? <Journey scores={scores} /> : <p>{complete ? "You unlocked " + title + "! Save your card or challenge a friend on the same trail." :
+          "Eight games. Four powers. Three charges. Tap a stop to preview your climb."}</p>}
         <div className={styles.badges}>
           {streak > 0 && !archive && <span>🔥 {streak}-day streak</span>}
           {best !== undefined && <span>🏆 Best {best} pts</span>}
-          {!complete && goal !== undefined && <span>{pointsLabel(goal, score, false, Infinity)}</span>}
+          {!complete && goal !== undefined && <span>{pointsLabel(goal, score, false, maxDailyScore)}</span>}
         </div>
       </div>
       <div className={game.play}>
         {playing ? <>
-          <div className={styles.count} aria-live="polite">
-            <span>Stage {step + 1} / {stages.length}<span className="sr-only"> · {stages[step].name}</span></span>
-            <span>{step === 7 && "Banked · "}{score} pts</span>
+          <div className={styles.count}>
+            <button ref={mapButton} type="button" aria-expanded={mapOpen} onClick={() => setMapOpen(!mapOpen)}>
+              {mapOpen ? "← Resume" : "Map · " + (step + 1) + "/8"}
+            </button>
+            <span aria-label={(charges - used.length) + " charges left"}>⚡ {charges - used.length}</span>
+            {chain > 0 && <span aria-label={chain + " perfect in a row"}>🔥 {chain}</span>}
+            <span aria-live="polite"><span className="sr-only">{stages[step].name} · </span>{score} pts</span>
           </div>
           <div className={styles.progress} aria-hidden="true">
             {stages.map(({ name, color }, i) => <i key={name} style={{ background: i <= step ? color : undefined }} />)}
+            <b style={{ left: (step + .5) * 12.5 + "%" }}>☀</b>
           </div>
-          <Stage key={step} active={active} step={step} puzzles={dailyPuzzles(day)} next={next} />
+          {mapOpen && <div className={styles.ticket + " " + styles.paused}>
+            <h4>Trail paused</h4>
+            <Journey scores={scores} />
+            <ol>
+              {stages.map(({ name, color }, i) => <li key={name}>
+                <i style={{ background: color }} />{name}<b>{i < step ? "+" + awards[i] : i === step ? "You’re here" : "—"}</b>
+              </li>)}
+            </ol>
+            <Rules />
+            <button type="button" className={game.action} onClick={() => { setMapOpen(false); mapButton.current?.focus({ preventScroll: true }); }}>Resume game →</button>
+          </div>}
+          <div hidden={mapOpen}>
+            <Stage key={step + "-" + used.includes("retry")} active={active && !mapOpen} step={step}
+              puzzles={dailyPuzzles(day)} next={next} scores={scores} used={used} spend={spend} />
+          </div>
         </> : <div className={styles.ticket} data-complete={complete}>
           <h4 tabIndex={-1} ref={summary}>
-            {complete ? score + " pts" : "Your lineup"}
-            {complete && goal !== undefined && <span>{pointsLabel(goal, score, true, Infinity)}</span>}
+            {complete ? score + " pts" : archive ? "Challenge trail" : "Today’s trail"}
+            {complete && goal !== undefined && <span>{pointsLabel(goal, score, true, maxDailyScore)}</span>}
           </h4>
-          <ol>
-            {stages.map(({ name, color }, i) => (
-              <li key={name}><i style={{ background: color }} />{name}<b>{complete ? "+" + scores[i] : i === 7 ? "30s" : "0" + (i + 1)}</b></li>
-            ))}
-          </ol>
-          {complete && <ShareChallenge title="Designer’s Daily Challenge" text={text}
-            href={"?daily=" + day + "&score=" + score + "#daily-challenge"} />}
-          <button type="button" className={game.action} onClick={() => setRun({ day, scores: [] })}>
+          {complete ? <DailyCard scores={scores} day={day} date={date} streak={archive ? 0 : streak} /> : <>
+            <Journey scores={scores} />
+            {legacy && <small>This link uses earlier scoring. Play the same puzzles with the new rules.</small>}
+            <Rules />
+          </>}
+          <button type="button" className={game.action} onClick={start}>
             {complete || best !== undefined ? "Play again ↻" : "Start daily →"}
           </button>
           {archive ? <button type="button" className={styles.today} onClick={playToday}>Play today’s challenge →</button> :

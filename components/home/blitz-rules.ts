@@ -26,12 +26,14 @@ export function blitzTurn(run: BlitzRun, shapes: number) {
   return { index: run.turns % shapes, variant: Math.floor(run.cursor / 2 ** 32 * 12) };
 }
 
-export function scoreBlitz(run: BlitzRun, error: number) {
+export function scoreBlitz(run: BlitzRun, error: number, daily = false) {
   const perfect = error <= 2;
   const streak = perfect ? run.streak + 1 : 0;
-  const multiplier = 1 + Math.min(4, Math.floor(streak / 2)) / 2;
+  const multiplier = daily ? 1 : 1 + Math.min(4, Math.floor(streak / 2)) / 2;
   // Even the smallest starting offset is 18°. Repeatedly tapping Lock earns nothing.
-  const award = Math.max(0, 200 - Math.max(0, error - 2) * 20) * multiplier;
+  const accuracy = Math.max(0, 200 - Math.max(0, error - 2) * 20);
+  // Four precise locks fill the daily stage. Only the cross-stage streak adds a multiplier.
+  const award = daily ? Math.min(200 - run.score, accuracy / 4) : accuracy * multiplier;
   return {
     seed: run.seed, cursor: next(run.cursor), score: run.score + award, turns: run.turns + 1,
     perfect: run.perfect + Number(perfect), streak, longest: Math.max(run.longest, streak),

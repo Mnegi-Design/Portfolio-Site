@@ -38,3 +38,5 @@
   @keyframes enter { from { opacity: .6; } }
   @keyframes pop { from { translate: 0 .25rem; scale: .95; opacity: .45; } }
 }
+.live .freeze { display: block; margin: .55rem auto 0; background: #d1eeff; color: #17426b; border-color: #96bbda; touch-action: manipulation; }
+.live .freeze:disabled { background: #175888; color: white; }

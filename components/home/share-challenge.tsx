@@ -21,7 +21,7 @@ export function pointsLabel(target: number, score: number, complete: boolean, ma
   return score > target ? `Won by ${margin}!` : `${margin} behind`;
 }
 
-export function ShareChallenge({ title, text, href }: { title: string; text: string; href: string }) {
+export function ShareChallenge({ title, text, href, file }: { title: string; text: string; href: string; file?: File }) {
   const [status, setStatus] = useState<"idle" | "pending" | "copied" | "manual">("idle");
   const canShare = typeof navigator.share === "function";
   const copied = status === "copied";
@@ -40,7 +40,8 @@ export function ShareChallenge({ title, text, href }: { title: string; text: str
     setStatus("pending");
     if (useSheet) {
       try {
-        await navigator.share({ title, text, url });
+        const payload = { title, text, url, ...(file ? { files: [file] } : {}) };
+        await navigator.share(file && navigator.canShare?.(payload) ? payload : { title, text, url });
         setStatus("idle");
         return;
       } catch (error) {

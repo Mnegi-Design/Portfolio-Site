@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  dailyChallenge, dailyPuzzles, dailyStreak, dayMs, finishDaily, parseRecord, shuffleOrder, shufflePoints, utcDay,
+  canSpend, dailyResult, maxDailyScore, dailyChallenge, dailyPuzzles, dailyStreak, dayMs, finishDaily, parseRecord, shuffleOrder, shufflePoints, utcDay,
 } from "../components/home/daily-rules.ts";
 
 test("a shared link keeps the original UTC puzzle and accepts a zero score", () => {
@@ -70,4 +70,34 @@ test("daily best and streak only advance for a current-day finish", () => {
   for (const broken of [null, "{", "null", "[]", '{"day":"2028-01-01","best":-1,"streak":4}']) {
     assert.equal(parseRecord(broken), null);
   }
+});
+
+test("perfect chains award 1.1× and 1.2×, reset on a miss and keep the max bounded", () => {
+  const result = dailyResult([200, 200, 200, 195, 200, 0, 200, 200]);
+  assert.deepEqual(result.awards, [200, 220, 240, 195, 200, 0, 200, 220]);
+  assert.equal(result.longest, 3);
+  assert.equal(result.chain, 2);
+  assert.equal(result.perfect, 6);
+  assert.equal(result.total, 1475);
+  const perfect = dailyResult(Array(8).fill(200));
+  assert.equal(perfect.total, maxDailyScore);
+  assert.equal(maxDailyScore, 1860);
+  assert.equal(perfect.title, "Perfect Prism");
+});
+
+test("three charges per run and no repeat power, even after a retry", () => {
+  assert.equal(canSpend([], "eye"), true);
+  assert.equal(canSpend(["eye"], "eye"), false);
+  assert.equal(canSpend(["retry", "eye"], "retry"), false);
+  assert.equal(canSpend(["retry", "eye"], "freeze"), true);
+  assert.equal(canSpend(["retry", "eye", "magnet"], "freeze"), false);
+});
+
+test("new challenge targets respect the cap and old links retain their puzzle date", () => {
+  const day = "2027-01-02";
+  const link = "?daily=" + day + "&score=";
+  assert.equal(dailyChallenge(link + "9999&v=2", day).goal, undefined);
+  assert.deepEqual(dailyChallenge(link + "1860&v=2", day), { day, goal: 1860, current: true });
+  assert.equal(dailyChallenge(link + "9999", day).day, day);
+  assert.ok(!dailyChallenge(link + "9999", day).current);
 });

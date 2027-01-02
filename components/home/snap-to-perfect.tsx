@@ -44,7 +44,7 @@ const position = ({ x, y }: Point) => ({ left: x + "%", top: y + "%" });
 
 export { Board as SnapBoard, type Result as SnapResult };
 
-function Board({ active, index, variant, result, submit }: BoardProps<Result>) {
+function Board({ active, index, variant, result, submit, magnetic }: BoardProps<Result>) {
   const keysId = useId();
   const { cells, gap, target, color, shape, size } = pattern(index, variant);
   const board = useRef<HTMLDivElement>(null);
@@ -88,6 +88,11 @@ function Board({ active, index, variant, result, submit }: BoardProps<Result>) {
     });
   }
 
+  function placeAnswer(width: number) {
+    if (magnetic && Math.hypot(point.current.x - target.x, point.current.y - target.y) <= 4) place(target);
+    submit(measure(point.current, target, width));
+  }
+
   function drop(event: PointerEvent<HTMLButtonElement>) {
     const hold = drag.current;
     if (hold?.id !== event.pointerId) return;
@@ -96,7 +101,7 @@ function Board({ active, index, variant, result, submit }: BoardProps<Result>) {
     if (point.current.y > 69) return cancel();
     drag.current = null;
     event.currentTarget.removeAttribute("data-held");
-    submit(measure(point.current, target, hold.width));
+    placeAnswer(hold.width);
   }
 
   function nudge(event: KeyboardEvent<HTMLButtonElement>) {
@@ -129,7 +134,7 @@ function Board({ active, index, variant, result, submit }: BoardProps<Result>) {
         const y = (event.clientY - bounds.top) * 100 / bounds.width;
         if (y > 69) return;
         place({ x, y });
-        submit(measure(point.current, target, bounds.width));
+        placeAnswer(bounds.width);
       }}>
       {cells.map((cell, i) => i === gap ? null : (
         <span key={i} className={styles.mark} style={position(cell)}><Mark shape={shape} /></span>
@@ -154,7 +159,7 @@ function Board({ active, index, variant, result, submit }: BoardProps<Result>) {
         onLostPointerCapture={cancel} onPointerCancel={cancel} onContextMenu={e => e.preventDefault()}
         onKeyDown={nudge} onClick={event => {
           if (event.detail === 0 && adjusted && board.current && !drag.current) {
-            submit(measure(point.current, target, board.current.getBoundingClientRect().width));
+            placeAnswer(board.current.getBoundingClientRect().width);
           }
         }}>
         <Mark shape={shape} />
